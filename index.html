@@ -2265,6 +2265,9 @@ function figurSVG(f, opt){
     else s += `<path d="M100,126 L92,148 L100,146 Z M120,126 L128,148 L120,146 Z" fill="#8e2422"/>`;
   }
   if(an.guertel) s += `<rect x="74" y="194" width="72" height="11" rx="4" fill="#2a1d15"/><rect x="102" y="192" width="16" height="15" rx="3" fill="none" stroke="#f2c230" stroke-width="4"/>`;
+  // Sterne für den Rang auf dem Hemd (ein Stern pro Aufstieg)
+  const sterne = opt.sterne!==undefined ? opt.sterne : RANG_JETZT();
+  if(sterne) s += sterneSVG(sterne, 110, 160, 10, 21);
   // Arme und Hände
   s += `<rect x="56" y="134" width="20" height="64" rx="10" fill="${armFarbe}" transform="rotate(8 66 134)"/>
         <rect x="144" y="134" width="20" height="64" rx="10" fill="${armFarbe}" transform="rotate(-8 154 134)"/>
@@ -2306,9 +2309,6 @@ function figurSVG(f, opt){
   }
   if(kopf==='Krone') s += `<path d="M76,60 L82,26 L97,46 L110,20 L123,46 L138,26 L144,60 Z" fill="#f2c230" stroke="#c99512" stroke-width="3"/>
           <circle cx="110" cy="48" r="5" fill="#d64545"/><circle cx="90" cy="52" r="4" fill="#2f6fd6"/><circle cx="130" cy="52" r="4" fill="#2f9a5a"/>`;
-  // Sterne für den Rang (ein Stern pro Aufstieg)
-  const sterne = opt.sterne!==undefined ? opt.sterne : RANG_JETZT();
-  if(sterne) s += sterneSVG(sterne, 110, -4, 15, 34);
   // Gegenstand in der Hand
   if(an.hand && HAND_BILD[an.hand]) s += `<text x="166" y="214" font-size="48" text-anchor="middle">${HAND_BILD[an.hand]}</text>`;
   // Akubine auf der Schulter
