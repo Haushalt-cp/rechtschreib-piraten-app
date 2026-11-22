@@ -129,6 +129,18 @@ header.kopf{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .isch-flagge svg{width:100%;height:auto}
 .isch-flagge span{position:absolute;left:54%;top:30%;transform:translate(-50%,-50%);font-size:clamp(30px,7vw,44px)}
 .isch-schiff{width:200px;height:160px;margin:6px auto 0}
+.schatzkarte-gross{width:min(460px,86vw);margin:10px auto 0}.schatzkarte-gross svg{width:100%;height:auto;display:block}
+.karte-bild svg{width:100%;height:auto;display:block}
+.kst.neu{animation:stueckRein 1.1s cubic-bezier(.2,.8,.3,1.3) both}
+@keyframes stueckRein{0%{transform:scale(.2) rotate(-25deg);opacity:0}100%{transform:none;opacity:1}}
+.ziel-truhe .glitzer{position:absolute;left:50%;top:-34px;transform:translateX(-50%);font-size:26px;white-space:nowrap;animation:glitzern 1.2s ease-in-out infinite alternate}
+@keyframes glitzern{from{opacity:.45;transform:translateX(-50%) scale(.9)}to{opacity:1;transform:translateX(-50%) scale(1.12)}}
+.knopf.glanz{animation:glitzernKnopf 1.4s ease-in-out infinite alternate}
+@keyframes glitzernKnopf{from{box-shadow:0 0 0 rgba(242,194,48,0)}to{box-shadow:0 0 22px rgba(242,194,48,.9)}}
+.glanz-text{color:#b8860b;font-weight:700}
+.rang-fig{width:170px;height:230px;margin:34px auto 0}
+.rang-name{font-size:34px;font-weight:700;margin-top:8px}
+.rang-sterne{font-size:40px;letter-spacing:6px}
 .flaggen-reihe{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:6px 0 4px}
 .flagge{background:rgba(255,255,255,.14);border-radius:24px;padding:8px 12px 10px;display:flex;flex-direction:column;align-items:center;color:#fff;font-size:17px;width:130px}
 .flagge-bild{position:relative;width:84px;height:100px}
@@ -332,6 +344,18 @@ const INSEL_SCHATZ = {
 };
 function inselFlaggeVon(name){ return Object.values(INSEL_SCHATZ).find(x=>x.name===name); }
 const INSEL_ZU = {tier:'zur Wildtatzen-Insel', muschel:'zum Muschelmarkt', kokos:'zur Kokosbucht', donner:'zum Donnerfels'};
+/* Kartenstücke (22.11.2026): Auf jeder Insel liegt ein Stück einer Schatzkarte, 4 Inseln = 1 Karte.
+   Neue Inseln: das Stück liegt in der Truhe mit dem X. Schon vorher geschaffte Inseln: Rückkehr-Abenteuer
+   (eine kurze Runde mit Wörtern dieser Insel und Schatzkisten-Wörtern, volle Münzen). */
+const KARTEN = [['tier','muschel','kokos','donner']];
+function karteVon(id){ return KARTEN.findIndex(k=>k.includes(id)); }
+/* Piraten-Ränge (22.11.2026): nur nach Inseln. Rang 2 nach 2 geschafften Inseln, Rang 3–5 nach der 1.–3. geheimen Insel.
+   kw/km = kurze Form für die Ansprache («Prinzessin Lea»). */
+const RAENGE = [ {w:'Kapitänin', m:'Kapitän'}, {w:'Seeheldin', m:'Seeheld'}, {w:'Admiralin', m:'Admiral'},
+  {w:'Piratenprinzessin', m:'Piratenprinz', kw:'Prinzessin', km:'Prinz'}, {w:'Herrscherin der Meere', m:'Herrscher der Meere', kw:'Herrscherin', km:'Herrscher'} ];
+var RANG_JETZT = ()=>0;   // wird in der Oberfläche auf rangNr gesetzt (Figur und Schiff zeichnen die Sterne)
+function sternPfad(cx,cy,r){ let d=''; for(let i=0;i<10;i++){ const a=Math.PI/5*i-Math.PI/2, q=i%2?r*0.45:r; d+=(i?'L':'M')+(cx+q*Math.cos(a)).toFixed(1)+','+(cy+q*Math.sin(a)).toFixed(1); } return d+'Z'; }
+function sterneSVG(n, cx, cy, r, abst){ let s=''; for(let i=0;i<n;i++) s+=`<path d="${sternPfad(cx+(i-(n-1)/2)*abst, cy, r)}" fill="#f2c230" stroke="#b8860b" stroke-width="1.5"/>`; return s; }
 let INSEL = INSELN.tier, ABENTEUER = INSEL.ab, ABENTEUER_BILD = INSEL.abBild;
 function setInsel(id){ INSEL = INSELN[id] || INSELN.tier; ABENTEUER = INSEL.ab; ABENTEUER_BILD = INSEL.abBild; if(typeof S!=='undefined' && S) S.aktInsel = INSEL.id; }
 const DATEN = `
@@ -2207,7 +2231,7 @@ function truheSVG(offen){
 }
 function neueFigur(){ return {art:'', haut:FARBEN_HAUT[1], haar:FARBEN_HAAR[1], kopftuch:'rot', farbe:'rot', hemd:'blau', an:{}}; }
 function farbWert(liste, name){ const f=liste.find(x=>x[0]===name); return f?f[1]:liste[0][1]; }
-function anrede(f){ return f && f.art==='pirat' ? 'Kapitän' : 'Kapitänin'; }
+function anrede(f){ const r=RAENGE[RANG_JETZT()]; return f && f.art==='pirat' ? (r.km||r.m) : (r.kw||r.w); }
 
 function figurSVG(f, opt){
   opt = opt||{};
@@ -2282,6 +2306,9 @@ function figurSVG(f, opt){
   }
   if(kopf==='Krone') s += `<path d="M76,60 L82,26 L97,46 L110,20 L123,46 L138,26 L144,60 Z" fill="#f2c230" stroke="#c99512" stroke-width="3"/>
           <circle cx="110" cy="48" r="5" fill="#d64545"/><circle cx="90" cy="52" r="4" fill="#2f6fd6"/><circle cx="130" cy="52" r="4" fill="#2f9a5a"/>`;
+  // Sterne für den Rang (ein Stern pro Aufstieg)
+  const sterne = opt.sterne!==undefined ? opt.sterne : RANG_JETZT();
+  if(sterne) s += sterneSVG(sterne, 110, -4, 15, 34);
   // Gegenstand in der Hand
   if(an.hand && HAND_BILD[an.hand]) s += `<text x="166" y="214" font-size="48" text-anchor="middle">${HAND_BILD[an.hand]}</text>`;
   // Akubine auf der Schulter
@@ -2303,6 +2330,8 @@ function schiffSVG(f){
   else if(inselFlaggeVon(an.flagge)){ const z=inselFlaggeVon(an.flagge); s += `<rect x="124" y="8" width="44" height="28" rx="2" fill="${z.flagge}" stroke="#f2c230" stroke-width="3"/><text x="146" y="30" font-size="19" text-anchor="middle">${z.bild}</text>`; }
   else if(an.flagge==='Flagge mit Tatze') s += `<rect x="124" y="8" width="44" height="28" rx="2" fill="${farbe}"/><text x="146" y="30" font-size="20" text-anchor="middle">🐾</text>`;
   else s += `<rect x="124" y="8" width="44" height="28" rx="2" fill="${farbe}"/>`;
+  const sterne = RANG_JETZT();   // Sterne für den Rang über der Flagge
+  if(sterne) s += sterneSVG(sterne, 146, 0, 6, 13);
   // Rumpf
   s += `<path d="M24,128 L216,128 L194,170 L46,170 Z" fill="#8b5a2b"/>
         <rect x="24" y="128" width="192" height="12" fill="${farbe}"/>
@@ -2346,6 +2375,10 @@ function migrieren(o){
   if(o.figur && !o.figur.hemd) o.figur.hemd=o.figur.farbe;
   if(!o.tempo1411){ if(o.einst.tempo===90) o.einst.tempo=100; o.tempo1411=true; }
   o.laeufe=o.laeufe||{}; o.burg=o.burg||0; o.begruesst=o.begruesst||{}; o.inselFrei=o.inselFrei||{}; o.inselSchatz=o.inselSchatz||{};
+  // Kartenstücke (22.11.2026): Inseln, die schon vorher geschafft waren, bekommen ein Rückkehr-Abenteuer
+  o.karte=o.karte||{}; o.rueckkehr=o.rueckkehr||{}; o.rueckGemeldet=o.rueckGemeldet||{}; o.geheim=o.geheim||{};
+  if(!o.kartenSeit){ o.kartenSeit=datumStr(new Date()); Object.keys(o.inselSchatz).forEach(id=>{ if(!o.karte[id] && karteVon(id)>=0) o.rueckkehr[id]=1; }); }
+  if(o.rangGefeiert===undefined) o.rangGefeiert=0;
   (o.inventar||[]).forEach(x=>{ const z=x.inselSchatz && INSEL_SCHATZ[x.inselSchatz]; if(z){ x.name=z.name; x.bild=z.bild; } });
   o.einst.level1=true; o.einst.level2=false;   // Wildtatzen-Insel: nur Lückenwort (14.11.2026)
   if(o.figur && !o.figur.an) o.figur.an={};
@@ -2564,12 +2597,23 @@ function laufVon(n){ return (S.lauf && S.lauf.a===n && (S.lauf.ins||'tier')===IN
 function inselGeschafft(id){ return [1,2,3,4,5,6].every(n=>((S.ab||{})[abKey(n,id)]||{}).erfuellt); }
 function inselBegonnen(id){ return [1,2,3,4,5,6].some(n=>{ const x=(S.ab||{})[abKey(n,id)]; return x && (x.runden>0 || x.erfuellt); }) || Object.values(S.laeufe||{}).some(L=>L && (L.ins||'tier')===id) || !!(S.lauf && (S.lauf.ins||'tier')===id && !S.lauf.kiste); }
 function inselOffen(id){ const i=INSELN[id]; return !i.vor || S.alleFrei || !!(S.inselFrei||{})[id] || inselGeschafft(i.vor) || inselBegonnen(id); }
+/* Kartenstücke und Ränge (22.11.2026), siehe KARTEN und RAENGE oben */
+function hatStueck(id){ return !!((S&&S.karte)||{})[id]; }
+function stueckeVon(k){ return (KARTEN[k]||[]).filter(hatStueck).length; }
+function karteGanz(k){ return !!KARTEN[k] && stueckeVon(k)===KARTEN[k].length; }
+function aktuelleKarte(){ const k=KARTEN.findIndex((x,i)=>!karteGanz(i)); return k<0 ? KARTEN.length-1 : k; }
+function rueckOffen(id){ return !!((S&&S.rueckkehr)||{})[id] && !hatStueck(id); }
+function stueckGeben(id){ if(karteVon(id)<0) return false; S.karte=S.karte||{}; if(S.karte[id]) return false; S.karte[id]=heute(); if(S.rueckkehr) delete S.rueckkehr[id]; return true; }
+function rangNr(){ if(!S || !S.ab) return 0; if(INSEL_REIHE.filter(inselGeschafft).length<2) return 0; return Math.min(RAENGE.length-1, 1+Object.keys(S.geheim||{}).length); }
+function rangName(i){ const r=RAENGE[i]; return S && S.figur && S.figur.art==='pirat' ? r.m : r.w; }
+RANG_JETZT = rangNr;
 function inselSchatzFaellig(){ return INSEL_REIHE.find(id=>INSEL_SCHATZ[id] && inselGeschafft(id) && !(S.inselSchatz||{})[id]); }
 function inselSchatzGeben(id){
   const s=INSEL_SCHATZ[id]; S.inselSchatz=S.inselSchatz||{}; if(!s || S.inselSchatz[id]) return false;
   S.inselSchatz[id]=heute();
   S.inventar.push({name:s.name, bild:s.bild, herkunft:INSELN[id].name, am:heute(), inselSchatz:id});
   S.figur.an=S.figur.an||{}; S.figur.an.flagge=s.name;   // gleich ans Schiff hängen
+  stueckGeben(id);   // dazu ein Stück der Schatzkarte
   S.muenzen+=MZ_INSEL; speichern(); return true;
 }
 function inselNach(id){ return INSEL_REIHE.find(x=>INSELN[x].vor===id); }
@@ -2582,7 +2626,7 @@ function render(){
   if(!S && ansicht!=='verbinden' && ansicht!=='setup'){ VB=VB||{schritt:'login',erst:true}; ansicht='verbinden'; }
   if(!S && ansicht==='setup'){ app.innerHTML=setupHTML(); return bindSetup(); }
   if(ansicht!=='figur' && ansicht!=='elternPin' && ansicht!=='eltern' && ansicht!=='verbinden' && !(S.figur&&S.figur.fertig)) ansicht='figur';
-  const f = {karte,inselSchatz,insel,bucht,burg,lager,spiel,rundeEnde,schatzwahl,kiste,kisteStart:starteKiste,laden:piratenladen,umkleide,figur,elternPin,eltern,verbinden}[ansicht] || karte;
+  const f = {karte,inselSchatz,stueck,rangFeier,insel,bucht,burg,lager,spiel,rundeEnde,schatzwahl,kiste,kisteStart:starteKiste,laden:piratenladen,umkleide,figur,elternPin,eltern,verbinden}[ansicht] || karte;
   f();
   app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>zeige(b.dataset.go));
 }
@@ -2633,6 +2677,11 @@ function bindSetup(){
 function karte(){
   const fae=inselSchatzFaellig();
   if(fae){ inselSchatzGeben(fae); zeige('inselSchatz',{id:fae}); sag(inselSchatzText(fae,false)); return; }
+  const rn=rangNr();
+  if(rn>(S.rangGefeiert||0)){ S.rangGefeiert=rn; speichern(); zeige('rangFeier',{nr:rn}); jubelTon(); sag(rangFeierText(rn)); return; }
+  const melden=INSEL_REIHE.find(id=>rueckOffen(id) && !(S.rueckGemeldet||{})[id]);
+  if(melden){ S.rueckGemeldet=S.rueckGemeldet||{}; S.rueckGemeldet[melden]=heute(); speichern();
+    const auf=INSELN[melden].auf; setTimeout(()=>sag(`${anrede(S.figur)} ${S.name}, ich habe etwas Glänzendes gesehen! ${auf[0].toUpperCase()+auf.slice(1)} liegt noch ein Kartenstück!`),300); }
   app.innerHTML = `${kopf('🏴‍☠️ Wortschatz-Piraten')}
   <div class="karte-wrap">
     <div class="gruss"><span class="mini-fig">${figurSVG(S.figur)}</span>Ahoi, ${anrede(S.figur)} ${esc(S.name)}!</div>
@@ -2670,7 +2719,7 @@ function inselKnopf(id){
   const jetzt = frei && !fertig && INSEL_REIHE.filter(x=>inselOffen(x) && !inselGeschafft(x)).pop()===id;
   const platz = {tier:'p-tier', muschel:'b0', kokos:'b1', donner:'b2'}[id] || 'b2';
   const bild = id==='tier' ? '🌴🐾' : i.bild;
-  return `<button class="insel ${platz} ${jetzt?'aktiv':frei?'frei':'bald'}" data-insel="${id}">${bild}<span>${i.name}</span>${!frei?'<small>🔒 im Nebel</small>':fertig?'<small>⭐ geschafft</small>':''}</button>`;
+  return `<button class="insel ${platz} ${jetzt?'aktiv':frei?'frei':'bald'}" data-insel="${id}">${bild}<span>${i.name}</span>${!frei?'<small>🔒 im Nebel</small>':rueckOffen(id)?'<small class="glanz-text">✨ Kartenstück!</small>':fertig?'<small>⭐ geschafft</small>':''}</button>`;
 }
 
 /* ---- Schatzkisten-Insel (Zeichnung für die Schatzkarte) ---- */
@@ -2807,19 +2856,21 @@ function insel(){
       <div class="stein-rund">${ABENTEUER_BILD[i]}<span class="stein-nr">${a.erfuellt?'⭐':o?n:'🔒'}</span></div>
       <div class="stein-name">${esc(ABENTEUER[i])}</div>${info?`<div class="stein-info">${info}</div>`:''}</button>`;
   }).join('');
-  const gruss = `Ahoi, ${anrede(S.figur)} ${S.name}!`;
+  const rueck = rueckOffen(INSEL.id);
+  const gruss = rueck ? 'Da glänzt etwas! Hier liegt noch ein Kartenstück!' : `Ahoi, ${anrede(S.figur)} ${S.name}!`;
   app.innerHTML = `${kopf((INSEL.id==='tier'?'🌴 ':INSEL.bild+' ')+INSEL.name,'karte')}
-    <div class="insel-oben">${aku(gruss,'sprich')}<button class="knopf" data-go="karte">🗺️ Zurück zur Schatzkarte</button></div>
+    <div class="insel-oben">${aku(gruss,'sprich')}${rueck?`<button class="knopf gold glanz" id="rueck">🧩 ${rueckLaeuft(INSEL.id)?'Weiter: Kartenstück holen':'Kartenstück holen!'}</button>`:''}<button class="knopf" data-go="karte">🗺️ Zurück zur Schatzkarte</button></div>
     <div class="inselkarte ${hoch?'hoch':''}" style="margin-top:12px">
       ${landSVG()}
       ${W.deko.map(([e,x,y])=>`<span class="deko" style="left:${x}%;top:${y}%">${e}</span>`).join('')}
       ${svg}
       <div class="anleger" style="${pos(W.schiff)}">${schiffSVG(S.figur)}</div>
-      <div class="ziel-truhe" style="${pos(W.x)}">${truheSVG(alleFertig)}<span class="x">❌</span></div>
+      <div class="ziel-truhe" style="${pos(W.x)}">${truheSVG(alleFertig)}<span class="x">❌</span>${rueck?'<span class="glitzer">✨🧩✨</span>':''}</div>
       ${steine}
       <div class="held" style="${pos(heldPos)}">${figurSVG(S.figur)}</div>
     </div>
     ${parm.wahl ? rundenWahlHTML(parm.wahl) : ''}`;
+  const rk=document.getElementById('rueck'); if(rk) rk.onclick=()=>starteRueckkehr(INSEL.id);
   app.querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>{
     const n=+b.dataset.ab, a=abStand(n);
     if(laufVon(n) || (!a.runden && !a.erfuellt)) return starteAbenteuer(n);   // angefangen oder ganz neu: direkt los
@@ -2850,6 +2901,13 @@ function rundenWahlHTML(n){
     <h2>${ABENTEUER_BILD[n-1]} ${esc(ABENTEUER[n-1])}</h2>${aku('Wo willst du weitermachen?','sprich')}
     <div class="wahl-liste">${b}</div><button class="knopf klein" data-schliessen="1">✕ Schliessen</button></div></div>`;
 }
+/* laufende Runde beiseitelegen: Übungsrunden verfallen, alle anderen bleiben gespeichert (Rückkehr-Abenteuer unter «rueck») */
+function laufParken(){
+  const L=S.lauf; if(!L) return; S.laeufe=S.laeufe||{};
+  if(L.rueck){ L.fb=null; S.laeufe.rueck=L; }
+  else if(!L.uebung) S.laeufe[L.kiste?0:laufKey(L)]=L;
+  S.lauf=null;
+}
 /* Runde verwerfen: zählt nicht, Sätze werden wieder frei */
 function verwerfeLauf(L){
   if(!L) return;
@@ -2866,7 +2924,7 @@ function verwerfeLauf(L){
 /* Eine schon gespielte Runde nochmals üben (Fortschritt bleibt, halbe Münzen) */
 function starteUebung(n, r){
   S.laeufe=S.laeufe||{};
-  if(S.lauf){ if(S.lauf.uebung) S.lauf=null; else { S.laeufe[S.lauf.kiste?0:laufKey(S.lauf)]=S.lauf; S.lauf=null; } }
+  laufParken();
   const aufgaben=baueRunde(S, n, r, heute(), true, []);
   S.lauf={a:n, ins:INSEL.id, r, uebung:true, aufgaben, i:0, normal:0, richtig:0, gesamt:0, fb:null, ansage:TEXTE.losGehts};
   speichern(); zeige('spiel'); vorlesenAufgabe(true);
@@ -2880,14 +2938,14 @@ function abbruchFrage(){
   app.appendChild(d); sag(frage);
   d.querySelector('#dWeiter').onclick=()=>{ d.remove(); };
   d.querySelector('#dAbbr').onclick=()=>{ const L=S.lauf, ziel=L&&L.kiste?'kiste':'insel';
-    if(L){ if(L.uebung) S.lauf=null; else { S.laeufe=S.laeufe||{}; L.fb=null; S.laeufe[L.kiste?0:laufKey(L)]=L; S.lauf=null; } speichern(); }
+    if(L){ L.fb=null; laufParken(); speichern(); }
     zeige(ziel); };
 }
 
 function starteAbenteuer(n){
   // angefangene Abenteuer bleiben gespeichert, auch wenn das Kind zwischendurch ein anderes spielt
   S.laeufe = S.laeufe || {};
-  if(S.lauf && (S.lauf.a!==n || (S.lauf.ins||'tier')!==INSEL.id || S.lauf.uebung)){ if(S.lauf.uebung) S.lauf=null; else { S.laeufe[S.lauf.kiste?0:laufKey(S.lauf)]=S.lauf; S.lauf=null; } }
+  if(S.lauf && (S.lauf.a!==n || (S.lauf.ins||'tier')!==INSEL.id || S.lauf.uebung)) laufParken();
   if(!S.lauf && S.laeufe[abKey(n)]){ S.lauf=S.laeufe[abKey(n)]; delete S.laeufe[abKey(n)]; }
   if(!S.lauf) neueRunde(n);
   const L=S.lauf;
@@ -2949,9 +3007,9 @@ function spiel(){
     mitte = L.fb.html; erkl = L.fb.erkl ? `<div class="erklaer">💡 ${esc(L.fb.erkl)}</div>` : '';
     knoepfe = `<button class="knopf" id="hoeren">🔊 Nochmals hören</button><button class="knopf gold" id="weiter">Weiter ➜</button>`;
   }
-  app.innerHTML = `${kopf(L.kiste?'🧰 Schatzkisten-Runde':esc(ABENTEUER[L.a-1]), '#zurueck')}
+  app.innerHTML = `${kopf(L.kiste?'🧰 Schatzkisten-Runde':L.rueck?'🧩 Kartenstück holen':esc(ABENTEUER[L.a-1]), '#zurueck')}
    <div class="spiel">
-     <div class="punkte">${L.kiste?'<span class="mal">×2 🪙</span>':L.uebung?`Runde ${L.r} üben`:`Runde ${L.r} von 4`} &nbsp; ${punkte}</div>
+     <div class="punkte">${L.kiste?'<span class="mal">×2 🪙</span>':L.rueck?`${INSELN[L.rueck].bild} ${esc(INSELN[L.rueck].name)}`:L.uebung?`Runde ${L.r} üben`:`Runde ${L.r} von 4`} &nbsp; ${punkte}</div>
      <div class="blatt spielblatt">
        <div class="aku-zeile">${aku(blase, stimmung)}<div class="bildzone">${satzForm ? (s.bild||'') : (BILD[s.words[t.wi]]||'')}</div></div>
        ${mitte}
@@ -3257,7 +3315,7 @@ function kisteSpielbar(){ return kisteAngefangen() || (Object.values(S.kiste).so
 /* Schatzkisten-Runde starten oder fortsetzen */
 function starteKiste(){
   S.laeufe = S.laeufe || {};
-  if(S.lauf && !S.lauf.kiste){ if(S.lauf.uebung) S.lauf=null; else { S.laeufe[laufKey(S.lauf)]=S.lauf; S.lauf=null; } }
+  if(S.lauf && !S.lauf.kiste) laufParken();
   if(!S.lauf && S.laeufe[0]){ S.lauf=S.laeufe[0]; delete S.laeufe[0]; }
   if(!S.lauf){
     if(kisteRundenHeute()>=KISTE_PRO_TAG) return zeige('kiste');
@@ -3271,6 +3329,40 @@ function starteKiste(){
   if(L.i>=L.aufgaben.length) return rundeFertig();
   speichern();
   L.fb=null; L.ansage = L.i===0 ? TEXTE.kisteRunde : '';
+  zeige('spiel'); vorlesenAufgabe(true);
+}
+/* Rückkehr-Abenteuer (22.11.2026): eine kurze Runde auf einer schon geschafften Insel, danach gibt es das Kartenstück */
+const RUECK_SCHATZ = 4;   // höchstens so viele Schatzkisten-Wörter in der Rückkehr-Runde
+function baueRueckRunde(S, id, h){
+  const aus=new Set(), liste=[], keys=new Set();
+  faelligeSchatzwoerter(S, h).slice(0, RUECK_SCHATZ).forEach(key=>{
+    const c = satzFuerSchatz(S, key, aus, null, id) || satzFuerSchatz(S, key, aus); if(!c) return;
+    aus.add(c.sid); keys.add(key); liste.push({sid:c.sid, wi:c.wi, schatz:true, key});
+    const v=S.kiste[key]; if(!v.heute || v.heute.d!==h) v.heute={d:h,n:0}; v.heute.n++;
+  });
+  const ganz = INSELN[id].art==='satz';
+  // Wörter dieser Insel, zuerst Sätze, die das Kind am längsten nicht (oder noch nie) gesehen hat; jedes Wort nur einmal
+  const pool = mischen(SAETZE.filter(s=> s.ins===id && (ganz || s.gap>0)))
+    .sort((x,y)=> ((S.gesehen[x.id]||{}).t||0) - ((S.gesehen[y.id]||{}).t||0));
+  for(const x of pool){ if(liste.length>=RUNDE_AUFGABEN) break; if(aus.has(x.id) || keys.has(x.fid)) continue;
+    aus.add(x.id); keys.add(x.fid); liste.push({sid:x.id, wi:x.gap, schatz:false, wdh:true, key:x.fid}); }
+  return formenSetzen(S, mischen(liste));
+}
+function rueckLaeuft(id){ return !!((S.lauf && S.lauf.rueck===id) || (S.laeufe && S.laeufe.rueck && S.laeufe.rueck.rueck===id)); }
+function starteRueckkehr(id){
+  setInsel(id); S.laeufe=S.laeufe||{};
+  if(S.lauf && S.lauf.rueck!==id) laufParken();
+  if(!S.lauf && S.laeufe.rueck){ const R=S.laeufe.rueck; delete S.laeufe.rueck; if(R.rueck===id) S.lauf=R; }
+  if(!S.lauf){
+    const aufgaben=baueRueckRunde(S, id, heute());
+    if(!aufgaben.length){ stueckGeben(id); speichern(); return zeige('stueck',{id, mz:0, bonus:0, geknackt:[]}); }
+    S.lauf={a:0, ins:id, r:1, uebung:true, rueck:id, aufgaben, i:0, normal:0, richtig:0, gesamt:0, fb:null};
+  }
+  const L=S.lauf;
+  if(L.aufgaben[L.i] && L.aufgaben[L.i].fertig) L.i++;
+  if(L.i>=L.aufgaben.length) return rundeFertig();
+  speichern();
+  L.fb=null; L.ansage = L.i===0 ? 'Hol dir das Kartenstück! '+TEXTE.losGehts : '';
   zeige('spiel'); vorlesenAufgabe(true);
 }
 function weiter(){
@@ -3292,6 +3384,13 @@ function rundeFertig(){
     return;
   }
   const bonusSagen = gek.map(w=>fuell(TEXTE.geknacktBonus,{wort:w,muenzen:E.mzGeknackt}));
+  if(L.rueck){   // Rückkehr-Abenteuer: volle Münzen und das Kartenstück
+    stueckGeben(L.rueck); speichern();
+    zeige('stueck',{id:L.rueck, mz, bonus, geknackt:gek});
+    plusMuenzen(mz+bonus); speichern();
+    sag(fuell(TEXTE.rundeMuenzen,{muenzen:mz}), ...bonusSagen, stueckText(L.rueck));
+    return;
+  }
   if(L.uebung){
     mz=Math.ceil(mz*E.wiederholProzent/100); speichern();
     zeige('rundeEnde',{uebung:true, n:L.a, r:L.r, mz, bonus, geknackt:gek});
@@ -3442,7 +3541,8 @@ function piratenladen(){
 function inselSchatzText(id, offen){
   const s=INSEL_SCHATZ[id], nach=inselNach(id);
   if(!offen) return `Hurra! Du hast ${s.akk} erobert! Tippe auf die Schatztruhe!`;
-  return `Eine Flagge für dein Schiff! Und ${MZ_INSEL} Goldmünzen!` + (nach ? ` Jetzt kannst du ${INSEL_ZU[nach]} segeln.` : '');
+  const st = hatStueck(id) ? ' Ein Stück von einer Schatzkarte!' : '';
+  return `Eine Flagge für dein Schiff!${st} Und ${MZ_INSEL} Goldmünzen!` + (nach ? ` Jetzt kannst du ${INSEL_ZU[nach]} segeln.` : '');
 }
 function inselSchatz(){
   const id=parm.id, s=INSEL_SCHATZ[id], i=INSELN[id];
@@ -3451,13 +3551,70 @@ function inselSchatz(){
   app.innerHTML=`${kopf('🎉 '+esc(i.name)+' erobert!','')}
    <div class="blatt mitte" style="margin-top:10px">${aku(inselSchatzText(id,auf),'jubel')}
      <button class="isch-truhe ${auf?'auf':'zu'}" id="truhe" aria-label="Schatztruhe öffnen">${truheSVG(auf)}${auf?`<span class="isch-schatz isch-flagge">${inselFlaggeSVG(s.flagge)}<span>${s.bild}</span></span>`:''}</button>
-     ${auf?`<div class="isch-name">${esc(s.name)}</div><p class="mzzeile">+${MZ_INSEL} 🪙</p><div class="isch-schiff">${schiffSVG(S.figur)}</div>`:''}
+     ${auf?`<div class="isch-name">${esc(s.name)}</div><p class="mzzeile">+${MZ_INSEL} 🪙</p><div class="isch-schiff">${schiffSVG(S.figur)}</div>${hatStueck(id)?`<div class="isch-name">🧩 Ein Kartenstück</div><div class="schatzkarte-gross">${kartenSVG(karteVon(id), id)}</div>`:''}`:''}
    </div>
    ${auf?`<div class="aktionen"><button class="knopf gold" id="zurBucht">🏠 Deine Flagge ansehen</button><button class="knopf gruen" data-go="karte">🗺️ Zur Schatzkarte</button></div>`:''}`;
   const t=document.getElementById('truhe');
   if(!auf) t.onclick=()=>{ zeige('inselSchatz',{id, offen:true}); jubelTon(); plusAnzeige(MZ_INSEL); sag(inselSchatzText(id,true)); };
   const zb=document.getElementById('zurBucht');
   if(zb) zb.onclick=()=>{ const tx='Hier weht jetzt deine neue Flagge!'; zeige('bucht',{neuFlagge:id, text:tx}); sag(tx); };
+}
+/* ---- Kartenstücke: Seite nach dem Rückkehr-Abenteuer ---- */
+function stueckText(id){
+  const k=karteVon(id), n=stueckeVon(k), alle=(KARTEN[k]||[]).length;
+  if(karteGanz(k)) return 'Du hast das Kartenstück gefunden! Die Schatzkarte ist ganz! Wohin sie wohl führt?';
+  return `Du hast das Kartenstück gefunden! Jetzt hast du ${n} von ${alle} Stücken.`;
+}
+function stueck(){
+  const p=parm, gek=p.geknackt||[];
+  const bonusHTML = gek.length ? `<p class="mzzeile">🔓 ${gek.map(esc).join(', ')} &nbsp; +${p.bonus} 🪙</p>` : '';
+  app.innerHTML=`${kopf('🧩 Kartenstück gefunden!','')}
+   <div class="blatt mitte" style="margin-top:10px">${aku(stueckText(p.id),'jubel')}
+     <div class="schatzkarte-gross">${kartenSVG(karteVon(p.id), p.id)}</div>
+     ${p.mz?`<p class="mzzeile">+${p.mz} 🪙</p>`:''}${bonusHTML}</div>
+   <div class="aktionen"><button class="knopf gold" data-go="bucht">🏠 Zur Pirateninsel</button><button class="knopf gruen" data-go="karte">🗺️ Zur Schatzkarte</button></div>`;
+}
+function schatzkarteText(){
+  const k=aktuelleKarte(), n=stueckeVon(k), alle=KARTEN[k].length;
+  if(karteGanz(k)) return 'Deine Schatzkarte ist ganz! Wohin sie wohl führt?';
+  const r=INSEL_REIHE.find(rueckOffen);
+  if(r){ const auf=INSELN[r].auf; return `${auf[0].toUpperCase()+auf.slice(1)} liegt noch ein Kartenstück!`; }
+  if(!n) return 'Auf jeder Insel liegt ein Stück von dieser Schatzkarte. Sammle alle!';
+  return `Du hast ${n} von ${alle} Stücken. Auf jeder Insel liegt eins!`;
+}
+/* Schatzkarte in 4 Stücken (2×2). Fehlende Stücke sind gestrichelt mit «?»; neu = das Stück, das gerade dazukommt */
+function kartenSVG(k, neu){
+  const ids=KARTEN[k]||KARTEN[0], id='k'+Math.random().toString(36).slice(2,7);
+  const feld=[[0,0],[200,0],[0,150],[200,150]];
+  const inhalt=`<rect x="0" y="0" width="400" height="300" fill="#f3e2b3"/>
+    <path d="M30 40 q12 -8 24 0 t24 0 M300 150 q12 -8 24 0 t24 0 M40 160 q12 -8 24 0 t24 0 M170 270 q12 -8 24 0 t24 0 M330 30 q10 -7 20 0 t20 0" fill="none" stroke="#7fb6d6" stroke-width="3" stroke-linecap="round"/>
+    <path d="M96 92 C150 60 220 60 290 84 C330 120 180 150 112 200 C160 250 230 230 280 210 C310 220 330 240 352 256" fill="none" stroke="#a0522d" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/>
+    <ellipse cx="92" cy="92" rx="44" ry="26" fill="#e9c97a"/><ellipse cx="92" cy="88" rx="32" ry="17" fill="#8fcc68"/><text x="92" y="98" font-size="26" text-anchor="middle">🐾</text>
+    <ellipse cx="296" cy="84" rx="40" ry="24" fill="#e9c97a"/><ellipse cx="296" cy="80" rx="28" ry="15" fill="#8fcc68"/><text x="296" y="90" font-size="24" text-anchor="middle">🐚</text>
+    <ellipse cx="108" cy="206" rx="40" ry="24" fill="#e9c97a"/><ellipse cx="108" cy="202" rx="28" ry="15" fill="#8fcc68"/><text x="108" y="212" font-size="24" text-anchor="middle">🥥</text>
+    <ellipse cx="270" cy="206" rx="38" ry="23" fill="#e9c97a"/><ellipse cx="270" cy="202" rx="26" ry="14" fill="#a7a7b5"/><text x="270" y="212" font-size="22" text-anchor="middle">⚡</text>
+    <path d="M340 244 L366 270 M366 244 L340 270" stroke="#d7263d" stroke-width="7" stroke-linecap="round"/>
+    <g transform="translate(168 34)"><circle r="18" fill="#fff8e1" stroke="#a0522d" stroke-width="2"/><path d="M0 -15 L4 0 L0 15 L-4 0 Z" fill="#d7263d"/><text y="-20" font-size="12" dy="0" text-anchor="middle" fill="#6b4220" font-weight="700">N</text></g>`;
+  let s=`<svg viewBox="-4 -4 408 308" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Schatzkarte"><defs>`;
+  feld.forEach(([x,y],i)=>{ s+=`<clipPath id="${id}${i}"><rect x="${x+2}" y="${y+2}" width="196" height="146" rx="8"/></clipPath>`; });
+  s+=`</defs>`;
+  ids.forEach((ins,i)=>{
+    const [x,y]=feld[i];
+    if(hatStueck(ins)) s+=`<g class="kst ${neu===ins?'neu':''}" style="transform-origin:${x+100}px ${y+75}px"><g clip-path="url(#${id}${i})">${inhalt}</g><rect x="${x+2}" y="${y+2}" width="196" height="146" rx="8" fill="none" stroke="#b08a4a" stroke-width="3"/></g>`;
+    else s+=`<rect x="${x+2}" y="${y+2}" width="196" height="146" rx="8" fill="rgba(255,255,255,.35)" stroke="#b08a4a" stroke-width="3" stroke-dasharray="10 8"/><text x="${x+100}" y="${y+95}" font-size="64" font-weight="700" text-anchor="middle" fill="#c9a86a">?</text>`;
+  });
+  return s+`</svg>`;
+}
+/* ---- Neuer Rang ---- */
+function rangFeierText(nr){ return `Hurra! Du bist jetzt ${rangName(nr)}! Ahoi, ${anrede(S.figur)} ${S.name}!`; }
+function rangFeier(){
+  const nr=parm.nr||rangNr();
+  app.innerHTML=`${kopf('⭐ Neuer Rang!','')}
+   <div class="blatt mitte" style="margin-top:10px">${aku(rangFeierText(nr),'jubel')}
+     <div class="rang-fig">${figurSVG(S.figur)}</div>
+     <div class="rang-name">${esc(rangName(nr))}</div>
+     <div class="rang-sterne">${'⭐'.repeat(nr)}</div></div>
+   <div class="aktionen"><button class="knopf gruen" data-go="karte">🗺️ Weiter</button></div>`;
 }
 /* Münzanzeige hüpfen lassen, ohne Münzen dazuzuzählen (die Münzen sind schon gutgeschrieben) */
 function plusAnzeige(n){
@@ -3483,6 +3640,7 @@ function bucht(){
    ${flaggenHTML(parm.neuFlagge)}
    ${gaeste.length?`<div class="besuch-reihe">${gaeste.map(b=>`<button class="besuch ${parm.ankunft===b.id?'ankunft':''}" data-besuch="${b.id}"><div class="besuch-fig ${b.id==='schwester'?'klein':''}">${besuchSVG(b.id, S.figur.haut)}</div><b>${esc(b.name)}</b></button>`).join('')}</div>`:''}
    <div class="bucht">
+     <button class="ort" id="schatzkarteOrt"><div class="ort-bild karte-bild">${kartenSVG(aktuelleKarte())}</div><b>Schatzkarte</b><small>${stueckeVon(aktuelleKarte())} von ${KARTEN[aktuelleKarte()].length} Stücken</small></button>
      <button class="ort" data-go="laden"><div class="ort-bild">🛖<span class="ort-schild">💰</span></div><b>Piratenladen</b><small>Schätze kaufen</small></button>
      <button class="ort" data-go="umkleide"><div class="ort-bild hoehle-bild">${truheSVG(true)}</div><b>Piratenhöhle</b><small>Deine Schatztruhe</small></button>
      <button class="ort" data-go="lager"><div class="ort-bild lager-bild">${lagerSVG(false)}</div><b>Lagerfeuer</b><small>${lagerHat('Feuerholz')?'Essen und Trinken':'Noch kein Feuerholz'}</small></button>
@@ -3490,6 +3648,7 @@ function bucht(){
    </div>
    <div class="aktionen"><button class="knopf" data-go="karte">🗺️ Zurück zur Schatzkarte</button></div>`;
   app.querySelectorAll('[data-besuch]').forEach(b=>b.onclick=()=>{ const t=besuchSpruch(b.dataset.besuch); zeige('bucht',{text:t}); sag(t); });
+  document.getElementById('schatzkarteOrt').onclick=()=>{ const t=schatzkarteText(); zeige('bucht',{text:t}); sag(t); };
   app.querySelectorAll('[data-flagge]').forEach(b=>b.onclick=()=>{ const id=b.dataset.flagge; const t=`Diese Flagge hast du ${INSELN[id].auf} erobert!`; zeige('bucht',{text:t}); sag(t); });
 }
 /* Besuch: Einstellungen pro Kind (Eltern-Ansicht) */
@@ -3724,7 +3883,7 @@ function eltern(){
   app.innerHTML=`${kopf('Eltern-Ansicht','karte')}<div class="blatt eltern">
    <h2>${esc(S.name)}</h2>
    <p>Übungstage: <b>${tage.length}</b> ${tage.length?`(zuletzt ${tage.slice(0,7).join(', ')})`:''}<br>
-   Aufgaben insgesamt: <b>${anz}</b>, heute: <b>${heuteV}</b> · Goldmünzen: <b>${S.muenzen}</b> · Schätze: <b>${S.inventar.filter(x=>!x.burg && !x.besuch).length}</b> · Burg: <b>${S.burg||0} / ${BURG_TEILE.length}</b> · Besuch: <b>${(S.besuch||[]).length} / ${BESUCH.length}</b>
+   Aufgaben insgesamt: <b>${anz}</b>, heute: <b>${heuteV}</b> · Goldmünzen: <b>${S.muenzen}</b> · Schätze: <b>${S.inventar.filter(x=>!x.burg && !x.besuch).length}</b> · Burg: <b>${S.burg||0} / ${BURG_TEILE.length}</b> · Besuch: <b>${(S.besuch||[]).length} / ${BESUCH.length}</b> · Rang: <b>${esc(rangName(rangNr()))}</b> · Kartenstücke: <b>${stueckeVon(0)} / ${KARTEN[0].length}</b>${INSEL_REIHE.filter(rueckOffen).length?` (Rückkehr offen: ${INSEL_REIHE.filter(rueckOffen).map(x=>esc(INSELN[x].name)).join(', ')})`:''}
    ${S.offset?`<br><b>Testdatum aktiv:</b> ${h} (+${S.offset} Tage)`:''}</p>
    ${INSEL_REIHE.map(id=>{ const merk=INSEL.id; setInsel(id); const html=`<h3>${INSEL.bild} ${esc(INSEL.name)} ${inselOffen(id)?'':'(im Nebel)'}</h3>
    <table><tr><th>Abenteuer</th><th>Stand</th><th>Geschafft</th><th>Ergebnisse (richtig / Aufgaben → Münzen)</th></tr>
