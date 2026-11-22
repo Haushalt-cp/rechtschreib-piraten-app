@@ -2330,8 +2330,8 @@ function schiffSVG(f){
   else if(inselFlaggeVon(an.flagge)){ const z=inselFlaggeVon(an.flagge); s += `<rect x="124" y="8" width="44" height="28" rx="2" fill="${z.flagge}" stroke="#f2c230" stroke-width="3"/><text x="146" y="30" font-size="19" text-anchor="middle">${z.bild}</text>`; }
   else if(an.flagge==='Flagge mit Tatze') s += `<rect x="124" y="8" width="44" height="28" rx="2" fill="${farbe}"/><text x="146" y="30" font-size="20" text-anchor="middle">🐾</text>`;
   else s += `<rect x="124" y="8" width="44" height="28" rx="2" fill="${farbe}"/>`;
-  const sterne = RANG_JETZT();   // Sterne für den Rang über der Flagge
-  if(sterne) s += sterneSVG(sterne, 146, 0, 6, 13);
+  const sterne = RANG_JETZT();   // Sterne für den Rang in der Flagge, senkrecht am Mast
+  for(let i=0;i<sterne;i++) s += `<path d="${sternPfad(131, 22-(sterne-1)*4+i*8, 4.3)}" fill="#f2c230" stroke="#8a6a10" stroke-width="1"/>`;
   // Rumpf
   s += `<path d="M24,128 L216,128 L194,170 L46,170 Z" fill="#8b5a2b"/>
         <rect x="24" y="128" width="192" height="12" fill="${farbe}"/>
