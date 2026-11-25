@@ -141,6 +141,22 @@ header.kopf{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .rang-fig{width:170px;height:230px;margin:34px auto 0}
 .rang-name{font-size:34px;font-weight:700;margin-top:8px}
 .rang-sterne{font-size:40px;letter-spacing:6px}
+.strand-gross{width:min(900px,96%);margin:12px auto 0}.strand-gross svg,.ort-bild.strand-bild svg{width:100%;height:auto;display:block}
+.strand-gross [data-ding]{cursor:pointer}
+.ort-bild.strand-bild,.ort-bild.werft-bild{font-size:0}
+.ort-bild.werft-bild svg{width:80%;height:auto}
+.leucht-strahl{animation:drehen 6s linear infinite}
+@keyframes drehen{0%{transform:scaleX(1)}50%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
+.schaukel{transform-box:fill-box;transform-origin:50% 0;animation:schaukeln 2.4s ease-in-out infinite alternate}
+@keyframes schaukeln{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+.werft-reihe{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:12px}
+.werft-karte{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:20px}
+.werft-karte.neu{animation:aufbau 1s cubic-bezier(.2,.8,.3,1.3) both}
+.werft-schiff{width:240px;max-width:100%;height:200px}
+.werft-schiff.bald{filter:grayscale(.85);opacity:.6}
+.balken{width:90%;height:18px;background:#e7dcc4;border-radius:9px;overflow:hidden}.balken div{height:100%;background:linear-gradient(90deg,#f2c230,#e8a33d);border-radius:9px}
+.ware-bild.schiff-ware{font-size:0}.ware-bild.schiff-ware svg{width:100%;height:auto}
+@media (prefers-reduced-motion: reduce){.leucht-strahl,.schaukel{animation:none}}
 .flaggen-reihe{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:6px 0 4px}
 .flagge{background:rgba(255,255,255,.14);border-radius:24px;padding:8px 12px 10px;display:flex;flex-direction:column;align-items:center;color:#fff;font-size:17px;width:130px}
 .flagge-bild{position:relative;width:84px;height:100px}
@@ -1913,6 +1929,20 @@ function besuchSVG(id, haut){
      <circle cx="104" cy="104" r="2" fill="#b5482a" opacity=".5"/><circle cx="118" cy="100" r="2" fill="#b5482a" opacity=".5"/><circle cx="111" cy="108" r="2" fill="#b5482a" opacity=".5"/>`;
   return figurSVG(f, {ohneAkubine:true}).replace(/<\/svg>$/, x+'</svg>');
 }
+/* ---- Weitere Belohnungen (Entscheid Eltern 22./25.11.2026) ---- */
+const SCHIFFE = [ {id:'turbo', name:'Turbo-Krabbe', preis:150, art:'die'}, {id:'koenig', name:'Königsschiff', preis:300, art:'das'} ];
+const STRAND_DINGE = [   // [Name, Preis, Bild für Laden und Liste, Spruch von Akubine beim Antippen]
+  ['Palme',20,'🌴','Unter der Palme ist es schön schattig.'],
+  ['Blumenbeet',25,'🌷','Mmmh, die Blumen duften fein!'],
+  ['Hängematte',30,'🛏️','Akubine schaukelt in der Hängematte. Gemütlich!'],
+  ['Schaukel',30,'🎠','Hoch hinauf! Juhui!'],
+  ['Bank',30,'🪑','Hier kann man sitzen und aufs Meer schauen.'],
+  ['Gemüsegarten',40,'🥕','Rüebli, Salat und Tomaten. Lecker!'],
+  ['Brunnen',60,'⛲','Frisches Wasser aus dem Brunnen!'],
+  ['Baumhaus',120,'🌳','Im Baumhaus sieht man bis zum Horizont!']
+];
+const STEG_TEILE = [['Pfähle',30],['Bretter',35],['Poller und Seil',40]];
+const LEUCHT_TEILE = [['Turm',100],['Turmspitze',100],['Leuchtlampe',150]];
 const BURG_TEILE = [
   ['Fundament',40],['Mauer links',45],['Mauer rechts',45],['Burgtor',50],['Turm links',60],
   ['Turm rechts',60],['Zugbrücke',55],['Fahnen',50],['Kanonen',70],['Grosser Turm',100]
@@ -2321,9 +2351,15 @@ function figurSVG(f, opt){
 function schiffSVG(f){
   const an = f.an||{}, farbe = farbWert(FARBEN_SCHIFF, f.farbe);
   const id = 's'+Math.random().toString(36).slice(2,7);
+  const art = f.schiff||'';   // '' = erstes Schiff, 'turbo' = Turbo-Krabbe, 'koenig' = Königsschiff
   let s = `<svg viewBox="0 0 240 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Piratenschiff" style="width:100%;height:100%;overflow:visible">
-   <defs><pattern id="${id}" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="#fffaf0"/><rect width="20" height="10" fill="${farbe}"/></pattern></defs>
-   <rect x="116" y="26" width="8" height="112" fill="#6b4220"/>
+   <defs><pattern id="${id}" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="#fffaf0"/><rect width="20" height="10" fill="${farbe}"/></pattern></defs>`;
+  if(art==='turbo') s += `<path d="M124,30 L206,124 L128,124 Z" fill="#fffaf0" stroke="#d9cbb0" stroke-width="2"/>
+     <path d="M-18,142 L14,142 M-26,154 L16,154 M-14,166 L18,166" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/>`;
+  if(art==='koenig') s += `<rect x="58" y="44" width="7" height="94" fill="#6b4220"/>
+     <path d="M30,56 L94,56 Q100,86 94,116 L30,116 Q24,86 30,56 Z" fill="#fffaf0" stroke="#d9cbb0" stroke-width="2"/>
+     <path d="M65,46 L65,30 L86,38 Z" fill="#f2c230"/>`;
+  s += `<rect x="116" y="26" width="8" height="112" fill="#6b4220"/>
    <path d="M70,40 L170,40 Q180,82 170,120 L70,120 Q60,82 70,40 Z" fill="${an.segel?`url(#${id})`:'#fffaf0'}" stroke="#d9cbb0" stroke-width="2"/>`;
   // Flagge
   if(an.flagge==='Flagge') s += `<rect x="124" y="8" width="44" height="28" rx="2" fill="#1d1d1d"/><circle cx="146" cy="19" r="6" fill="#fff"/><rect x="142" y="23" width="8" height="5" fill="#fff"/><path d="M134,30 L158,12 M134,12 L158,30" stroke="#fff" stroke-width="2.5"/>`;
@@ -2333,12 +2369,28 @@ function schiffSVG(f){
   const sterne = RANG_JETZT();   // Sterne für den Rang in der Flagge, senkrecht am Mast
   for(let i=0;i<sterne;i++) s += `<path d="${sternPfad(131, 22-(sterne-1)*4+i*8, 4.3)}" fill="#f2c230" stroke="#8a6a10" stroke-width="1"/>`;
   // Rumpf
-  s += `<path d="M24,128 L216,128 L194,170 L46,170 Z" fill="#8b5a2b"/>
+  if(art==='koenig') s += `<path d="M126,64 L130,50 L137,58 L144,44 L151,58 L158,50 L162,64 Z" fill="#f2c230" stroke="#c99512" stroke-width="2"/>
+        <path d="M16,124 L224,124 L198,172 L42,172 Z" fill="#6e3f1c"/>
+        <path d="M16,124 L28,104 L50,104 L50,124 Z" fill="#6e3f1c"/>
+        <rect x="16" y="122" width="208" height="12" fill="${farbe}"/>
+        <path d="M18,138 L222,138 M30,160 L210,160" stroke="#f2c230" stroke-width="4"/>
+        <path d="M28,104 L50,104" stroke="#f2c230" stroke-width="4"/>
+        <rect x="70" y="144" width="14" height="11" rx="2" fill="#f2c230"/><rect x="113" y="144" width="14" height="11" rx="2" fill="#f2c230"/><rect x="156" y="144" width="14" height="11" rx="2" fill="#f2c230"/>
+        <circle cx="34" cy="96" r="7" fill="#ffd23f" stroke="#c99512" stroke-width="2"/>`;
+  else s += `<path d="M24,128 L216,128 L194,170 L46,170 Z" fill="${art==='turbo'?'#a8562a':'#8b5a2b'}"/>
         <rect x="24" y="128" width="192" height="12" fill="${farbe}"/>
         <circle cx="80" cy="152" r="6" fill="#f6e3b4"/><circle cx="120" cy="152" r="6" fill="#f6e3b4"/><circle cx="160" cy="152" r="6" fill="#f6e3b4"/>`;
+  if(art==='turbo') s += `<g transform="translate(216 124)">
+        <path d="M-2,8 L-12,18 M2,10 L-4,22 M6,10 L6,23 M10,8 L16,20" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/>
+        <ellipse cx="4" cy="2" rx="15" ry="11" fill="#e74c3c" stroke="#a93226" stroke-width="2"/>
+        <path d="M14,-4 Q28,-16 22,-26 M-6,-4 Q-14,-18 -6,-26" stroke="#c0392b" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M17,-27 Q22,-34 28,-28 L22,-24 Z M-10,-27 Q-6,-35 0,-28 L-5,-24 Z" fill="#e74c3c" stroke="#a93226" stroke-width="2"/>
+        <line x1="0" y1="-8" x2="-1" y2="-17" stroke="#a93226" stroke-width="2"/><line x1="9" y1="-8" x2="10" y2="-17" stroke="#a93226" stroke-width="2"/>
+        <circle cx="-1" cy="-19" r="4" fill="#fff"/><circle cx="10" cy="-19" r="4" fill="#fff"/><circle cx="0" cy="-19" r="2" fill="#222"/><circle cx="11" cy="-19" r="2" fill="#222"/>
+        <path d="M-1,5 Q4,9 9,5" stroke="#7b241c" stroke-width="2" fill="none"/></g>`;
   if(an.kanone) s += `<rect x="146" y="146" width="30" height="11" rx="5" fill="#2a2a2a"/><circle cx="148" cy="151" r="8" fill="#2a2a2a"/>`;
   if(an.anker) s += `<text x="50" y="166" font-size="26" text-anchor="middle">⚓</text>`;
-  if(an.galion) s += `<text x="216" y="140" font-size="30" text-anchor="middle">🧜</text>`;
+  if(an.galion && art!=='turbo') s += `<text x="216" y="140" font-size="30" text-anchor="middle">🧜</text>`;
   if(an.laterne) s += `<text x="132" y="70" font-size="18" text-anchor="middle">🏮</text>`;
   if(an.glocke) s += `<text x="106" y="62" font-size="16" text-anchor="middle">🔔</text>`;
   if(an.fass) s += `<text x="58" y="127" font-size="22" text-anchor="middle">🛢️</text>`;
@@ -2379,6 +2431,7 @@ function migrieren(o){
   o.karte=o.karte||{}; o.rueckkehr=o.rueckkehr||{}; o.rueckGemeldet=o.rueckGemeldet||{}; o.geheim=o.geheim||{};
   if(!o.kartenSeit){ o.kartenSeit=datumStr(new Date()); Object.keys(o.inselSchatz).forEach(id=>{ if(!o.karte[id] && karteVon(id)>=0) o.rueckkehr[id]=1; }); }
   if(o.rangGefeiert===undefined) o.rangGefeiert=0;
+  o.strand=o.strand||[]; o.steg=o.steg||0; o.leucht=o.leucht||0; o.schiffe=o.schiffe||[];
   (o.inventar||[]).forEach(x=>{ const z=x.inselSchatz && INSEL_SCHATZ[x.inselSchatz]; if(z){ x.name=z.name; x.bild=z.bild; } });
   o.einst.level1=true; o.einst.level2=false;   // Wildtatzen-Insel: nur Lückenwort (14.11.2026)
   if(o.figur && !o.figur.an) o.figur.an={};
@@ -2626,7 +2679,7 @@ function render(){
   if(!S && ansicht!=='verbinden' && ansicht!=='setup'){ VB=VB||{schritt:'login',erst:true}; ansicht='verbinden'; }
   if(!S && ansicht==='setup'){ app.innerHTML=setupHTML(); return bindSetup(); }
   if(ansicht!=='figur' && ansicht!=='elternPin' && ansicht!=='eltern' && ansicht!=='verbinden' && !(S.figur&&S.figur.fertig)) ansicht='figur';
-  const f = {karte,inselSchatz,stueck,rangFeier,insel,bucht,burg,lager,spiel,rundeEnde,schatzwahl,kiste,kisteStart:starteKiste,laden:piratenladen,umkleide,figur,elternPin,eltern,verbinden}[ansicht] || karte;
+  const f = {karte,inselSchatz,stueck,rangFeier,insel,bucht,burg,strand,werft,lager,spiel,rundeEnde,schatzwahl,kiste,kisteStart:starteKiste,laden:piratenladen,umkleide,figur,elternPin,eltern,verbinden}[ansicht] || karte;
   f();
   app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>zeige(b.dataset.go));
 }
@@ -3511,6 +3564,9 @@ function piratenladen(){
        ${gruppe('Für die Schatztruhe', p=>p==='truhe')}
        ${(S.burg||0)<BURG_TEILE.length ? (()=>{ const k=S.burg||0, [bn,bp]=BURG_TEILE[k], geht=S.muenzen>=bp;
           return `<h3>Für die Piratenburg (${k} von ${BURG_TEILE.length})</h3><div class="laden"><button class="ware burgteil ${geht?'geht':''}" id="burgteil" ${geht?'':'disabled'}><div class="ware-bild">${burgSVG(k,0,farbWert(FARBEN_SCHIFF,F.farbe))}</div><div><b>${esc(bn)}</b><br><span>${bp} 🪙</span></div></button></div>`; })() : ''}
+       ${(()=>{ const l=strandAngebot(); return l.length?`<h3>Für deinen Strand 🏝️</h3><div class="laden">${l.map(waStrand).join('')}</div>`:''; })()}
+       ${(()=>{ const n=naechstesSchiff(); if(!n) return ''; const geht=S.muenzen>=n.preis;
+          return `<h3>Neues Schiff ⛵</h3><div class="laden"><button class="ware ${geht?'geht':''}" data-schiffkauf="${n.id}" ${geht?'':'disabled'}><div class="ware-bild schiff-ware">${schiffSVG(Object.assign({},F,{schiff:n.id}))}</div><b>${esc(n.name)}</b><span>${n.preis} 🪙</span></button></div>`; })()}
        ${(()=>{ const l=BESUCH.filter(b=>besuchEinst(b.id).an).sort((a,b)=>a.preis-b.preis); if(!l.length) return '';
           return `<h3>Besuch einladen 🎟️</h3><div class="laden">${l.map(b=>{ const da=(S.besuch||[]).includes(b.id), geht=!da && S.muenzen>=b.preis;
             return `<button class="ware besuch-ware ${da?'hat':''} ${geht?'geht':''}" data-einladen="${b.id}" ${geht?'':'disabled'}><div class="ware-bild besuch-bild">${besuchSVG(b.id, F.haut)}</div><b>${esc(besuchEinst(b.id).name)}</b><span>${da?'✓ ist da':b.preis+' 🪙'}</span></button>`; }).join('')}</div>`; })()}
@@ -3520,6 +3576,7 @@ function piratenladen(){
   app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>zeige(b.dataset.go));
   app.querySelectorAll('[data-einladen]').forEach(b=>b.onclick=()=>{ const id=b.dataset.einladen; if(!besuchKaufen(id)) return;
     const t=`Besuch! ${besuchEinst(id).name} kommt auf deine Pirateninsel!`; zeige('bucht',{ankunft:id, text:t}); jubelTon(); sag(t); });
+  strandKnoepfe();
   const bt=document.getElementById('burgteil');
   if(bt) bt.onclick=()=>{ const name=BURG_TEILE[S.burg||0][0]; if(!burgKaufen()) return; const t=`Juhui! ${name} ist gebaut!`; zeige('burg',{neu:true,text:t}); jubelTon(); sag(t); };
   app.querySelectorAll('[data-kauf]').forEach(b=>b.onclick=()=>{
@@ -3644,6 +3701,8 @@ function bucht(){
      <button class="ort" data-go="laden"><div class="ort-bild">🛖<span class="ort-schild">💰</span></div><b>Piratenladen</b><small>Schätze kaufen</small></button>
      <button class="ort" data-go="umkleide"><div class="ort-bild hoehle-bild">${truheSVG(true)}</div><b>Piratenhöhle</b><small>Deine Schatztruhe</small></button>
      <button class="ort" data-go="lager"><div class="ort-bild lager-bild">${lagerSVG(false)}</div><b>Lagerfeuer</b><small>${lagerHat('Feuerholz')?'Essen und Trinken':'Noch kein Feuerholz'}</small></button>
+     <button class="ort" data-go="strand"><div class="ort-bild strand-bild">${strandSVG()}</div><b>Dein Strand</b><small>${strandAnzahl()} von ${strandGesamt()} gebaut</small></button>
+     <button class="ort" data-go="werft"><div class="ort-bild werft-bild">${schiffSVG(S.figur)}</div><b>Werft</b><small>${naechstesSchiff()?`Bald: ${esc(naechstesSchiff().name)}`:'Alle Schiffe!'}</small></button>
      <button class="ort" data-go="burg"><div class="ort-bild burg-bild">${burgSVG(S.burg||0,0,farbWert(FARBEN_SCHIFF,S.figur.farbe))}</div><b>Piratenburg</b><small>${(S.burg||0)>=BURG_TEILE.length?'Fertig gebaut!':`${S.burg||0} von ${BURG_TEILE.length} Teilen`}</small></button>
    </div>
    <div class="aktionen"><button class="knopf" data-go="karte">🗺️ Zurück zur Schatzkarte</button></div>`;
@@ -3660,6 +3719,121 @@ function besuchKaufen(id){
   S.muenzen-=b.preis; S.besuch=(S.besuch||[]).concat(id);
   S.inventar.push({name:'Besuch: '+besuchEinst(id).name, bild:'🎟️', herkunft:'Piratenladen', preis:b.preis, am:heute(), besuch:true});
   speichern(); return true;
+}
+
+/* ---- Dein Strand: Dinge, Steg und Leuchtturm (Entscheid Eltern 22.11.2026) ---- */
+function strandHat(n){ return (S.strand||[]).includes(n); }
+function strandGesamt(){ return STRAND_DINGE.length + STEG_TEILE.length + LEUCHT_TEILE.length; }
+function strandAnzahl(){ return (S.strand||[]).length + (S.steg||0) + (S.leucht||0); }
+function strandAngebot(){   // was man gerade kaufen kann: einzelne Dinge, dazu das nächste Teil von Steg und Leuchtturm
+  const l=[];
+  if((S.steg||0)<STEG_TEILE.length){ const [n,p]=STEG_TEILE[S.steg||0]; l.push({id:'steg', name:'Steg: '+n, preis:p, bild:'🪵'}); }
+  if((S.leucht||0)<LEUCHT_TEILE.length){ const [n,p]=LEUCHT_TEILE[S.leucht||0]; l.push({id:'leucht', name:'Leuchtturm: '+n, preis:p, bild:'🗼'}); }
+  STRAND_DINGE.forEach(([n,p,b])=>{ if(!strandHat(n)) l.push({id:'ding:'+n, name:n, preis:p, bild:b}); });
+  return l.sort((a,b)=>a.preis-b.preis);
+}
+function waStrand(w){ const geht=S.muenzen>=w.preis;
+  return `<button class="ware ${geht?'geht':''}" data-strandkauf="${esc(w.id)}" ${geht?'':'disabled'}><div class="ware-bild">${w.bild}</div><b>${esc(w.name)}</b><span>${w.preis} 🪙</span></button>`; }
+function strandKaufen(id){
+  if(id==='steg' || id==='leucht'){
+    const T=id==='steg'?STEG_TEILE:LEUCHT_TEILE, k=S[id]||0; if(k>=T.length) return null;
+    const [n,p]=T[k]; if(S.muenzen<p) return null;
+    S.muenzen-=p; S[id]=k+1; speichern();
+    const fertig=k+1===T.length;
+    const text = id==='steg' ? (fertig?'Juhui! Der Steg ist fertig! Dein Schiff kann jetzt hier anlegen.':`Juhui! Neu am Steg: ${n}!`)
+                             : (fertig?'Juhui! Der Leuchtturm leuchtet!':`Juhui! Neu am Leuchtturm: ${n}!`);
+    return {neu:id+(k+1), text};
+  }
+  const n=id.replace(/^ding:/,''), d=STRAND_DINGE.find(x=>x[0]===n);
+  if(!d || strandHat(n) || S.muenzen<d[1]) return null;
+  S.muenzen-=d[1]; S.strand=(S.strand||[]).concat(n); speichern();
+  return {neu:n, text:`Juhui! Neu an deinem Strand: ${n}!`};
+}
+function strandKnoepfe(){
+  app.querySelectorAll('[data-strandkauf]').forEach(b=>b.onclick=()=>{ const r=strandKaufen(b.dataset.strandkauf); if(!r) return;
+    zeige('strand',{neu:r.neu, text:r.text}); jubelTon(); sag(r.text); });
+  app.querySelectorAll('[data-schiffkauf]').forEach(b=>b.onclick=()=>{ const t=schiffKaufen(b.dataset.schiffkauf); if(!t) return;
+    zeige('werft',{neu:true, text:t}); jubelTon(); sag(t); });
+}
+/* Zeichnung des Strands; neu = Name des neuen Dings bzw. 'steg2', 'leucht3' … (wächst mit kleiner Animation hinein) */
+function strandSVG(neu){
+  const plan='fill="none" stroke="#8b7a64" stroke-width="2.5" stroke-dasharray="7 6" opacity=".75"';
+  const g=(key, inhalt, gross)=>`<g class="${neu===key?'teil-neu':''}${gross?' lager-ding':''}" ${gross?`data-ding="${esc(key)}"`:''}>${inhalt}</g>`;
+  const ding=(n, inhalt)=>strandHat(n)?g(n, inhalt, true):'';
+  const steg=S.steg||0, leucht=S.leucht||0;
+  let s=`<svg viewBox="0 0 640 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Dein Strand">
+    <rect width="640" height="380" rx="24" fill="#4aa6dc"/>
+    <path d="M500 40 q14 -9 28 0 t28 0 M520 330 q14 -9 28 0 t28 0 M40 360 q14 -9 28 0 t28 0 M560 210 q12 -8 24 0 t24 0" stroke="#bfe3f6" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M0 64 Q120 34 260 50 Q400 34 480 84 Q530 170 494 262 Q450 344 320 352 Q160 362 30 340 Q0 334 0 310 Z" fill="#e9cf8e"/>
+    <path d="M12 92 Q130 66 260 78 Q390 66 446 108 Q478 172 450 232 Q410 296 300 304 Q160 314 26 292 Q10 250 12 92Z" fill="#8fcc68"/>`;
+  // Leuchtturm auf Felsen
+  s+=`<ellipse cx="568" cy="168" rx="58" ry="20" fill="#8d8a86"/><ellipse cx="540" cy="160" rx="26" ry="14" fill="#a3a09b"/><ellipse cx="596" cy="162" rx="22" ry="12" fill="#9a9792"/>`;
+  s+=g('leucht1', leucht>=1?`<path d="M545 162 L591 162 L585 108 L551 108 Z" fill="#fffaf0" stroke="#c9b9a0" stroke-width="2"/><path d="M547 144 L589 144 L587 126 L549 126 Z" fill="#d64545"/><rect x="561" y="138" width="14" height="24" rx="7" fill="#6b4220"/>`
+       :`<path d="M545 162 L591 162 L585 108 L551 108 Z" ${plan}/>`);
+  s+=g('leucht2', leucht>=2?`<path d="M551 108 L585 108 L580 62 L556 62 Z" fill="#fffaf0" stroke="#c9b9a0" stroke-width="2"/><path d="M553 92 L583 92 L582 78 L554 78 Z" fill="#d64545"/><rect x="546" y="56" width="44" height="7" rx="2" fill="#5a4a3a"/><path d="M548 56 L548 48 M558 56 L558 48 M568 56 L568 48 M578 56 L578 48 M588 56 L588 48 M546 48 L590 48" stroke="#5a4a3a" stroke-width="2.5"/>`
+       :`<path d="M551 108 L585 108 L580 62 L556 62 Z" ${plan}/><rect x="546" y="56" width="44" height="7" ${plan}/>`);
+  s+=g('leucht3', leucht>=3?`<g class="leucht-strahl" style="transform-origin:568px 38px"><path d="M568 38 L660 14 L660 62 Z" fill="#ffe680" opacity=".55"/><path d="M568 38 L476 14 L476 62 Z" fill="#ffe680" opacity=".55"/></g>
+        <rect x="556" y="28" width="24" height="22" rx="3" fill="#ffd23f" stroke="#5a4a3a" stroke-width="3"/><path d="M550 30 L568 8 L586 30 Z" fill="#d64545" stroke="#9e2f2f" stroke-width="2"/><circle cx="568" cy="6" r="4" fill="#5a4a3a"/>`
+       :`<rect x="556" y="28" width="24" height="22" ${plan}/><path d="M550 30 L568 8 L586 30 Z" ${plan}/>`);
+  // Schiff am fertigen Steg
+  if(steg>=STEG_TEILE.length) s+=`<svg x="500" y="282" width="130" height="103" viewBox="0 0 240 190" overflow="visible">${schiffSVG(S.figur).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')}</svg>`;
+  // Steg
+  const posts=[476,506,536,566,596];
+  s+=g('steg1', steg>=1?posts.map(x=>`<rect x="${x-4}" y="250" width="9" height="34" rx="3" fill="#7a4a24"/>`).join(''):posts.map(x=>`<rect x="${x-4}" y="250" width="9" height="34" ${plan}/>`).join(''));
+  s+=g('steg2', steg>=2?`<rect x="462" y="244" width="148" height="14" rx="3" fill="#b07a45" stroke="#7a4a24" stroke-width="2"/>${[490,520,550,580].map(x=>`<line x1="${x}" y1="245" x2="${x}" y2="257" stroke="#7a4a24" stroke-width="2"/>`).join('')}`
+       :`<rect x="462" y="244" width="148" height="14" ${plan}/>`);
+  s+=g('steg3', steg>=3?`<rect x="470" y="228" width="12" height="18" rx="4" fill="#4a4a4a"/><rect x="596" y="228" width="12" height="18" rx="4" fill="#4a4a4a"/><path d="M476 232 Q540 262 602 232" stroke="#d9b779" stroke-width="4" fill="none"/>`
+       :`<rect x="470" y="228" width="12" height="18" ${plan}/><rect x="596" y="228" width="12" height="18" ${plan}/>`);
+  // Einzelne Dinge
+  s+=ding('Baumhaus', `<rect x="292" y="70" width="18" height="88" fill="#7a4a24"/><circle cx="270" cy="56" r="34" fill="#5fae4f"/><circle cx="330" cy="52" r="34" fill="#5fae4f"/><circle cx="300" cy="30" r="34" fill="#6cbd58"/>
+       <rect x="276" y="70" width="52" height="8" fill="#8b5a2b"/><rect x="282" y="44" width="40" height="28" fill="#c98a4b" stroke="#7a4a24" stroke-width="2"/><path d="M276 46 L302 24 L328 46 Z" fill="#d64545"/><rect x="297" y="54" width="11" height="18" fill="#6b4220"/>
+       <path d="M316 78 L316 156 M326 78 L326 156 M316 96 L326 96 M316 116 L326 116 M316 136 L326 136" stroke="#6b4220" stroke-width="3"/>`);
+  s+=ding('Palme', `<path d="M58 168 Q64 130 76 96" stroke="#8b5a2b" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M76 96 Q50 80 30 92 M76 96 Q66 70 44 66 M76 96 Q94 68 116 74 M76 96 Q104 92 118 108 M76 96 Q84 72 78 58" stroke="#3f9a3a" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="72" cy="102" r="5" fill="#7a4a24"/><circle cx="80" cy="104" r="5" fill="#7a4a24"/>`);
+  s+=ding('Hängematte', `<rect x="136" y="118" width="7" height="50" fill="#7a4a24"/><rect x="212" y="118" width="7" height="50" fill="#7a4a24"/><path d="M142 126 Q178 168 214 126" stroke="#e8a33d" stroke-width="10" fill="none"/><path d="M142 126 Q178 160 214 126" stroke="#d64545" stroke-width="3" fill="none"/>`);
+  s+=ding('Schaukel', `<path d="M386 200 L404 136 L422 200 M418 200 L436 136 L454 200 M404 136 L436 136" stroke="#7a4a24" stroke-width="6" fill="none" stroke-linecap="round"/><g class="schaukel"><path d="M412 136 L412 180 M428 136 L428 180" stroke="#5a4a3a" stroke-width="2.5"/><rect x="406" y="178" width="28" height="7" rx="2" fill="#d64545"/></g>`);
+  s+=ding('Brunnen', `<ellipse cx="232" cy="236" rx="26" ry="8" fill="#9a918a"/><rect x="206" y="210" width="52" height="26" fill="#b9b2a7"/><ellipse cx="232" cy="210" rx="26" ry="8" fill="#4aa6dc" stroke="#9a918a" stroke-width="4"/><path d="M210 210 L210 182 M254 210 L254 182" stroke="#7a4a24" stroke-width="5"/><path d="M202 186 L232 166 L262 186 Z" fill="#d64545"/>`);
+  s+=ding('Gemüsegarten', `<rect x="54" y="222" width="118" height="44" rx="8" fill="#8b5a2b"/>${[66,90,114,138,160].map((x,i)=>i%2?`<circle cx="${x}" cy="236" r="9" fill="#7cc16b"/><circle cx="${x}" cy="254" r="9" fill="#7cc16b"/>`:`<path d="M${x} 230 L${x-4} 240 M${x} 230 L${x+4} 240" stroke="#3f9a3a" stroke-width="3"/><path d="M${x-4} 241 L${x+4} 241 L${x} 254 Z" fill="#f08a24"/><path d="M${x} 248 L${x-4} 258 M${x} 248 L${x+4} 258" stroke="#3f9a3a" stroke-width="3"/>`).join('')}`);
+  s+=ding('Blumenbeet', `<ellipse cx="350" cy="268" rx="44" ry="16" fill="#7a5230"/>${[[322,258,'#e84a7f'],[338,250,'#ffd23f'],[354,258,'#9b59d0'],[370,250,'#e84a7f'],[384,260,'#ffd23f']].map(([x,y,c])=>`<line x1="${x}" y1="${y}" x2="${x}" y2="${y+12}" stroke="#3f9a3a" stroke-width="3"/><circle cx="${x}" cy="${y}" r="7" fill="${c}"/><circle cx="${x}" cy="${y}" r="2.5" fill="#fff6c2"/>`).join('')}`);
+  s+=ding('Bank', `<rect x="200" y="300" width="64" height="9" rx="3" fill="#a0662f"/><rect x="200" y="288" width="64" height="8" rx="3" fill="#a0662f"/><path d="M206 309 L206 324 M258 309 L258 324" stroke="#6b4220" stroke-width="5"/>`);
+  return s+`</svg>`;
+}
+function strand(){
+  const neuSchiff = (S.steg||0)>=STEG_TEILE.length;
+  const text = parm.text || (strandAnzahl()===0 ? 'Das ist dein Strand! Hier kannst du bauen und schmücken.' : `${anrede(S.figur)} ${S.name}, dein Strand wird immer schöner!`);
+  const l=strandAngebot();
+  app.innerHTML=`${kopf('🏝️ Dein Strand','bucht')}
+   ${aku(text, parm.neu?'jubel':'sprich')}
+   <div class="strand-gross">${strandSVG(parm.neu)}</div>
+   ${l.length?`<div class="blatt" style="margin-top:12px"><h3>Für deinen Strand</h3><div class="laden">${l.map(waStrand).join('')}</div></div>`:''}
+   <div class="aktionen"><button class="knopf" data-go="bucht">🏠 Zur Pirateninsel</button></div>`;
+  strandKnoepfe();
+  app.querySelectorAll('.strand-gross [data-ding]').forEach(b=>b.onclick=()=>{ const d=STRAND_DINGE.find(x=>x[0]===b.dataset.ding); if(!d) return; zeige('strand',{text:d[3]}); sag(d[3]); });
+}
+/* ---- Werft: neue Schiffe (Turbo-Krabbe, Königsschiff) ---- */
+function naechstesSchiff(){ return SCHIFFE.find(x=>!(S.schiffe||[]).includes(x.id)); }
+function schiffKaufen(id){
+  const n=SCHIFFE.find(x=>x.id===id); if(!n || (S.schiffe||[]).includes(id) || S.muenzen<n.preis) return null;
+  S.muenzen-=n.preis; S.schiffe=(S.schiffe||[]).concat(id); S.figur.schiff=id; speichern();
+  return `Juhui! ${n.art==='die'?'Die':'Das'} ${n.name} gehört jetzt dir!`;
+}
+function werft(){
+  const F=S.figur, n=naechstesSchiff();
+  const text = parm.text || (n ? (S.muenzen>=n.preis ? `Du hast genug Münzen für ${n.art} ${n.name}!` : `Noch ${n.preis-S.muenzen} Münzen, dann bekommst du ${n.art} ${n.name}!`)
+                               : 'Du hast alle Schiffe! Mit welchem willst du segeln?');
+  const meine=[{id:'', name:'Dein erstes Schiff'}].concat(SCHIFFE.filter(x=>(S.schiffe||[]).includes(x.id)));
+  const anteil = n ? Math.min(1, S.muenzen/n.preis) : 1;
+  app.innerHTML=`${kopf('⛵ Werft','bucht')}
+   ${aku(text, parm.neu?'jubel':'sprich')}
+   <div class="werft-reihe">
+     <div class="blatt mitte werft-karte ${parm.neu?'neu':''}"><div class="werft-schiff">${schiffSVG(F)}</div><b>${esc((SCHIFFE.find(x=>x.id===(F.schiff||''))||{name:'Dein Schiff'}).name)}</b></div>
+     ${n?`<div class="blatt mitte werft-karte"><div class="werft-schiff bald">${schiffSVG(Object.assign({},F,{schiff:n.id}))}</div><b>${esc(n.name)}</b>
+       <div class="balken"><div style="width:${Math.round(anteil*100)}%"></div></div><span>${Math.min(S.muenzen,n.preis)} von ${n.preis} 🪙</span>
+       <button class="knopf ${S.muenzen>=n.preis?'gold':''}" data-schiffkauf="${n.id}" ${S.muenzen>=n.preis?'':'disabled'}>⛵ Kaufen für ${n.preis} 🪙</button></div>`:''}
+   </div>
+   ${meine.length>1?`<div class="blatt" style="margin-top:12px"><h3>Mit welchem Schiff segelst du?</h3><div class="laden">${meine.map(x=>`<button class="ware ${(F.schiff||'')===x.id?'hat':'geht'}" data-segeln="${x.id}"><div class="ware-bild schiff-ware">${schiffSVG(Object.assign({},F,{schiff:x.id}))}</div><b>${esc(x.name)}</b><span>${(F.schiff||'')===x.id?'✓ segelt':'wählen'}</span></button>`).join('')}</div></div>`:''}
+   <div class="aktionen"><button class="knopf" data-go="bucht">🏠 Zur Pirateninsel</button></div>`;
+  strandKnoepfe();
+  app.querySelectorAll('[data-segeln]').forEach(b=>b.onclick=()=>{ F.schiff=b.dataset.segeln; speichern(); const t='Leinen los! Mit diesem Schiff segelst du jetzt.'; zeige('werft',{text:t}); sag(t); });
 }
 
 /* ---- Piratenburg bauen ---- */
@@ -3883,7 +4057,7 @@ function eltern(){
   app.innerHTML=`${kopf('Eltern-Ansicht','karte')}<div class="blatt eltern">
    <h2>${esc(S.name)}</h2>
    <p>Übungstage: <b>${tage.length}</b> ${tage.length?`(zuletzt ${tage.slice(0,7).join(', ')})`:''}<br>
-   Aufgaben insgesamt: <b>${anz}</b>, heute: <b>${heuteV}</b> · Goldmünzen: <b>${S.muenzen}</b> · Schätze: <b>${S.inventar.filter(x=>!x.burg && !x.besuch).length}</b> · Burg: <b>${S.burg||0} / ${BURG_TEILE.length}</b> · Besuch: <b>${(S.besuch||[]).length} / ${BESUCH.length}</b> · Rang: <b>${esc(rangName(rangNr()))}</b> · Kartenstücke: <b>${stueckeVon(0)} / ${KARTEN[0].length}</b>${INSEL_REIHE.filter(rueckOffen).length?` (Rückkehr offen: ${INSEL_REIHE.filter(rueckOffen).map(x=>esc(INSELN[x].name)).join(', ')})`:''}
+   Aufgaben insgesamt: <b>${anz}</b>, heute: <b>${heuteV}</b> · Goldmünzen: <b>${S.muenzen}</b> · Schätze: <b>${S.inventar.filter(x=>!x.burg && !x.besuch).length}</b> · Burg: <b>${S.burg||0} / ${BURG_TEILE.length}</b> · Besuch: <b>${(S.besuch||[]).length} / ${BESUCH.length}</b> · Strand: <b>${strandAnzahl()} / ${strandGesamt()}</b> · Schiffe: <b>${(S.schiffe||[]).length} / ${SCHIFFE.length}</b> · Rang: <b>${esc(rangName(rangNr()))}</b> · Kartenstücke: <b>${stueckeVon(0)} / ${KARTEN[0].length}</b>${INSEL_REIHE.filter(rueckOffen).length?` (Rückkehr offen: ${INSEL_REIHE.filter(rueckOffen).map(x=>esc(INSELN[x].name)).join(', ')})`:''}
    ${S.offset?`<br><b>Testdatum aktiv:</b> ${h} (+${S.offset} Tage)`:''}</p>
    ${INSEL_REIHE.map(id=>{ const merk=INSEL.id; setInsel(id); const html=`<h3>${INSEL.bild} ${esc(INSEL.name)} ${inselOffen(id)?'':'(im Nebel)'}</h3>
    <table><tr><th>Abenteuer</th><th>Stand</th><th>Geschafft</th><th>Ergebnisse (richtig / Aufgaben → Münzen)</th></tr>
