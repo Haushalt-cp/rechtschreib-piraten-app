@@ -2373,7 +2373,9 @@ function faelligeSchatzwoerter(S, heute){
    sperre(s) = true: Satz möglichst nicht nehmen (Hauptsätze noch nicht geschaffter Abenteuer) */
 function satzFuerWort(S, wort, lastSid, ausschliessen, sperre, ins){
   const kand=[];
-  SAETZE.forEach(s=>{ if(ins && s.ins!==ins) return; s.words.forEach((w,wi)=>{ if(wi>0 && w===wort) kand.push({sid:s.id,wi}); }); });
+  SAETZE.forEach(s=>{ if(ins && s.ins!==ins) return;
+    if(!ins && s.ins && INSELN[s.ins] && window.__inselOffen && !window.__inselOffen(s.ins)) return;   // keine Sätze von Inseln, die das Kind noch nicht erreicht hat (z. B. ganze Sätze vor der Kokosbucht)
+    s.words.forEach((w,wi)=>{ if(wi>0 && w===wort) kand.push({sid:s.id,wi}); }); });
   if(!kand.length) return null;
   const zuletzt = c => (S.gesehen[c.sid]||{}).t||0;
   const frei = c => !(sperre && sperre(SATZ[c.sid]));
@@ -2961,6 +2963,7 @@ function laufVon(n){ return (S.lauf && S.lauf.a===n && (S.lauf.ins||'tier')===IN
 function inselGeschafft(id){ return [1,2,3,4,5,6].every(n=>((S.ab||{})[abKey(n,id)]||{}).erfuellt); }
 function inselBegonnen(id){ return [1,2,3,4,5,6].some(n=>{ const x=(S.ab||{})[abKey(n,id)]; return x && (x.runden>0 || x.erfuellt); }) || Object.values(S.laeufe||{}).some(L=>L && (L.ins||'tier')===id) || !!(S.lauf && (S.lauf.ins||'tier')===id && !S.lauf.kiste); }
 function inselOffen(id){ const i=INSELN[id]; return !i.vor || S.alleFrei || !!(S.inselFrei||{})[id] || inselGeschafft(i.vor) || inselBegonnen(id); }
+window.__inselOffen = inselOffen;   // für satzFuerWort (steht ausserhalb dieses Blocks)
 /* Kartenstücke und Ränge (22.11.2026), siehe KARTEN und RAENGE oben */
 function hatStueck(id){ return !!((S&&S.karte)||{})[id]; }
 function stueckeVon(k){ return (KARTEN[k]||[]).filter(hatStueck).length; }
@@ -3637,13 +3640,22 @@ function bindeZuruecksetzen(){
 
 /* Einmalige Rücksetzung auf dem Tablet eines bestimmten Kindes (Entscheid Eltern 29.11.2026: Durchklicken ab 24.11.).
    Läuft einmal auf dem verbundenen Tablet dieses Kindes; danach speichert das Tablet den Stand auf dem Server. */
-const FIXES=[{id:'2026-11-29', kind:'c91f3f09-0826-44de-bde1-ddcaf541d8ae', insel:'tier', ab:5, kiste:true, besuchWeg:['papa','grosi','grummli'], burgBis:1}];
+const FIXES=[{id:'2026-11-29', kind:'c91f3f09-0826-44de-bde1-ddcaf541d8ae', insel:'tier', ab:5, kiste:true, besuchWeg:['papa','grosi','grummli'], burgBis:1},
+  {id:'2026-11-29b', kind:'c91f3f09-0826-44de-bde1-ddcaf541d8ae', kisteNurInsel:'tier'}];   // Schatzkiste: nur Wörter der Wildtatzen-Insel
 function fixesAnwenden(){
   try{
     if(!S || typeof SV==='undefined' || !SV || !SV.kind_id) return;
     S.fixes=S.fixes||{};
     FIXES.forEach(f=>{
       if(SV.kind_id!==f.kind) return;
+      if(f.kisteNurInsel){
+        if(!S.fixes[f.id]){
+          const ok=new Set(SAETZE.filter(s=>s.ins===f.kisteNurInsel && s.gap>=0).map(s=>s.words[s.gap]));
+          Object.entries(S.kiste).forEach(([k,v])=>{ if(v.status==='kiste' && !ok.has(v.wort)) delete S.kiste[k]; });
+          S.fixes[f.id]=heute(); speichern();
+        }
+        return;
+      }
       if(!S.fixes[f.id]){
         inselZuruecksetzen(f.insel, f.ab);
         (f.besuchWeg||[]).forEach(id=>{ if((S.besuch||[]).includes(id)) kaufWegnehmen('besuch', id); });
