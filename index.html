@@ -2416,7 +2416,8 @@ var LEICHT_HAEUFIG_ = new Set('der die das den dem des ein eine einen einem eine
 const SCHWER_RX = /qu|ck|tz|ie|ä|ö|ü|ß|v|ph|th|chs|pf|x|y|([bdfglmnprstk])\1|[aeiou]h|^sp|^st|c(?!h)/i;
 function satzLeicht(s){ return s.words.every(w=>LEICHT_HAEUFIG.has(w.toLowerCase()) || !SCHWER_RX.test(w)); }
 function formenSetzen(S, liste){
-  liste.forEach(t=>{ if(!t.fertig){ const x=SATZ[t.sid]; t.form = (x && INSELN[x.ins] && INSELN[x.ins].art==='satz') ? 'satz' : 'luecke'; } });
+  // Ganze Sätze/Wortgruppen nur, wenn das Kind die Satz-Insel schon erreicht hat; sonst immer nur ein Wort (Lücke)
+  liste.forEach(t=>{ if(!t.fertig){ const x=SATZ[t.sid]; t.form = (x && INSELN[x.ins] && INSELN[x.ins].art==='satz' && (!window.__inselOffen || window.__inselOffen(x.ins))) ? 'satz' : 'luecke'; } });
   return liste;
 }
 /* Schatzkisten-Runde: nur Wörter aus der Schatzkiste, jedes bis 2× in verschiedenen Sätzen */
@@ -5126,6 +5127,13 @@ window.__wp = {S:()=>S, SV:()=>SV, syncJetzt, SATZ, zeige, speichern, satzZumVor
 { let sp=false; try{ sp=localStorage.getItem(SPAETER)==='1'; }catch(e){}
   if(!verbunden() && !(S && sp)){ ansicht='verbinden'; VB={schritt:'login',erst:true}; } }
 fixesAnwenden();
+// angefangene Runden: Form jeder offenen Aufgabe neu bestimmen (z. B. alte Schatzkisten-Runden mit ganzen Sätzen)
+try{ if(S){ [S.lauf, ...Object.values(S.laeufe||{})].forEach(L=>{ if(!L || !L.aufgaben) return;
+  // Aufgaben mit Sätzen von noch nicht erreichten Inseln durch einen passenden Satz einer erreichten Insel ersetzen
+  const benutzt=new Set(L.aufgaben.map(x=>x.sid));
+  L.aufgaben.forEach(x=>{ const s=SATZ[x.sid]; if(x.fertig || !s || !s.ins || !INSELN[s.ins] || window.__inselOffen(s.ins)) return;
+    const c=satzFuerWort(S, s.words[x.wi], null, benutzt); if(c){ x.sid=c.sid; x.wi=c.wi; benutzt.add(c.sid); } });
+  formenSetzen(S, L.aufgaben); }); } }catch(e){}
 render();
 startAbgleich();
 })();
