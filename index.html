@@ -107,8 +107,8 @@ header.kopf{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .wahl-liste{display:flex;flex-direction:column;gap:10px;margin:12px 0}
 .wahl-liste .knopf{text-align:left}
 .wahl-liste small{font-size:16px;font-weight:400}
-.meer{grid-template-columns:repeat(6,1fr);grid-template-areas:"heim heim heim kiste kiste kiste" "tier tier schiff schiff b0 b0" "tier tier schiff schiff b1 b2";grid-template-rows:auto auto auto}
-.heiminsel{grid-area:heim}.kisteninsel{grid-area:kiste}.schiff-zelle{grid-area:schiff}.insel.p-tier{grid-area:tier}.insel.b0{grid-area:b0;min-height:110px}.insel.b1{grid-area:b1;min-height:110px}.insel.b2{grid-area:b2;min-height:110px}
+.meer{grid-template-columns:repeat(6,1fr);grid-template-areas:"heim heim heim kiste kiste kiste" "tier tier schiff schiff b0 b1" "tier tier schiff schiff b2 b3";grid-template-rows:auto auto auto}
+.heiminsel{grid-area:heim}.kisteninsel{grid-area:kiste}.schiff-zelle{grid-area:schiff}.insel.p-tier{grid-area:tier}.insel.b0{grid-area:b0;min-height:110px}.insel.b1{grid-area:b1;min-height:110px}.insel.b2{grid-area:b2;min-height:110px}.insel.b3{grid-area:b3;min-height:110px}
 .insel.frei{font-size:44px}
 .kisteninsel{position:relative;background:rgba(255,255,255,.10);border-radius:28px;padding:8px 10px 12px;display:flex;flex-direction:column;align-items:center;color:#fff}
 .kisteninsel.spielbar{background:rgba(242,182,50,.28);outline:4px solid var(--gold);outline-offset:-6px}
@@ -306,7 +306,7 @@ h3{margin:18px 0 8px;font-size:21px}
 .mini-fig{display:inline-block;width:62px;height:84px;background:rgba(255,255,255,.18);border-radius:16px;padding:2px 4px}
 .schiff-zelle{background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:22px;font-weight:700}
 .schiff-zelle .schiff-bild{width:100%;max-width:260px;aspect-ratio:240/190;animation:schweb 3s ease-in-out infinite}
-@media (orientation:portrait){.meer{flex:none;grid-template-columns:1fr 1fr;grid-template-areas:"heim kiste" "tier schiff" "b0 b1" "b2 b2"}.insel.b2{justify-self:center;width:50%}.meer>*{min-height:150px}.insel.aktiv{min-height:190px}}
+@media (orientation:portrait){.meer{flex:none;grid-template-columns:1fr 1fr;grid-template-areas:"heim kiste" "tier schiff" "b0 b1" "b2 b3"}.meer>*{min-height:150px}.insel.aktiv{min-height:190px}}
 @media (max-width:700px){.gestalten{grid-template-columns:1fr}.fig-gross{max-width:220px}}
 /* Eltern */
 .eltern{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;-webkit-user-select:text;user-select:text}
@@ -324,7 +324,7 @@ h3{margin:18px 0 8px;font-size:21px}
 .zeile{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 @media (max-width:640px){
   .satz,.luecke{font-size:30px}.ganzsatz{font-size:26px}.bildzone{font-size:80px}
-  .meer{grid-template-columns:1fr 1fr;grid-template-areas:"heim kiste" "tier schiff" "b0 b1" "b2 b2"}.heim-name{font-size:20px}.insel.aktiv{min-height:170px}
+  .meer{grid-template-columns:1fr 1fr;grid-template-areas:"heim kiste" "tier schiff" "b0 b1" "b2 b3"}.heim-name{font-size:20px}.insel.aktiv{min-height:170px}
   .pfad{grid-template-columns:1fr 1fr}.schatzwahl button{font-size:44px}
 }
 </style>
@@ -347,12 +347,15 @@ const INSELN = {
   muschel:{id:'muschel', name:'Muschelmarkt', bild:'🐚', auf:'auf dem Muschelmarkt', vor:'tier', art:'luecke',
           ab:['Am Marktstand','Der Marktkalender','Beim Bäcker','Hinter dem Markt','Spiele auf dem Marktplatz','Feierabend auf dem Markt'],
           abBild:['🧺','📅','🥖','🌳','⚽','🌙']},
-  kokos: {id:'kokos',  name:'Kokosbucht', bild:'🥥', auf:'in der Kokosbucht', vor:'muschel', art:'satz',
+  moewe:{id:'moewe', name:'Möwenhafen', bild:'⚓', auf:'im Möwenhafen', vor:'muschel', art:'luecke',
+          ab:['Am Hafen','Bei Familie Möwe','In der Werkstatt','Im Schnee','Am Vulkan','Der freche Dieb'],
+          abBild:['⚓','👪','🔨','❄️','🌋','🕵️']},
+  kokos: {id:'kokos',  name:'Kokosbucht', bild:'🥥', auf:'in der Kokosbucht', vor:'moewe', art:'satz',
           ab:['Im Haus', 'Rund um den Tag', 'Ein und eine', 'Die braune Katze', 'Ein kleiner Hund', 'Bunt gemischt'], abBild:['🏠','☀️','☝️','🐈','🐕','🎨']},
   donner:{id:'donner', name:'Donnerfels', bild:'⛈️', auf:'auf dem Donnerfels', vor:'kokos', art:'satz',
           ab:['Im Haus, im Garten', 'Mit Herz', 'Für dich und mich', 'Erste Sätze', 'Wie ist es?', 'Was machst du?'], abBild:['🏡','❤️','🎁','✏️','🌙','🚲']}
 };
-const INSEL_REIHE = ['tier','muschel','kokos','donner'];
+const INSEL_REIHE = ['tier','muschel','moewe','kokos','donner'];   /* Möwenhafen (29.11.2026): dritte Lückenwort-Insel, claude/moewenhafen.md */
 /* Insel-Schatz (18.11.2026): Wer alle 6 Abenteuer einer Insel schafft, öffnet die Truhe mit dem X.
    Darin (Entscheid Eltern 18.11.2026): MZ_INSEL Goldmünzen und eine Flagge der Insel fürs Schiff (wird gleich aufgehängt).
    Dazu weht dieselbe Flagge auf der Pirateninsel. */
@@ -360,11 +363,12 @@ const MZ_INSEL = 50;
 const INSEL_SCHATZ = {
   tier:   {name:'Flagge der Wildtatzen-Insel', bild:'🐾', akk:'die Wildtatzen-Insel', flagge:'#2f9a5a'},
   muschel:{name:'Flagge vom Muschelmarkt',     bild:'🐚', akk:'den Muschelmarkt',     flagge:'#2f6fd6'},
+  moewe:  {name:'Flagge vom Möwenhafen',       bild:'⚓', akk:'den Möwenhafen',       flagge:'#1a9e9e'},
   kokos:  {name:'Flagge der Kokosbucht',       bild:'🥥', akk:'die Kokosbucht',       flagge:'#e08a1e'},
   donner: {name:'Flagge vom Donnerfels',       bild:'⚡', akk:'den Donnerfels',       flagge:'#7a4fc9'}
 };
 function inselFlaggeVon(name){ return Object.values(INSEL_SCHATZ).find(x=>x.name===name); }
-const INSEL_ZU = {tier:'zur Wildtatzen-Insel', muschel:'zum Muschelmarkt', kokos:'zur Kokosbucht', donner:'zum Donnerfels'};
+const INSEL_ZU = {tier:'zur Wildtatzen-Insel', muschel:'zum Muschelmarkt', moewe:'zum Möwenhafen', kokos:'zur Kokosbucht', donner:'zum Donnerfels'};
 /* Kartenstücke (22.11.2026): Auf jeder Insel liegt ein Stück einer Schatzkarte, 4 Inseln = 1 Karte.
    Neue Inseln: das Stück liegt in der Truhe mit dem X. Schon vorher geschaffte Inseln: Rückkehr-Abenteuer
    (eine kurze Runde mit Wörtern dieser Insel und Schatzkisten-Wörtern, volle Münzen). */
@@ -1226,6 +1230,308 @@ muschel|6|0|S001351|Die Antwort ist ja.|ja||1
 muschel|6|0|S001352|Akubine schüttelt den Kopf und sagt nein.|nein||1
 muschel|6|0|S001353|Ich weiss nicht, warum er weint.|warum||1
 muschel|6|0|S001354|Sag mir, wann du kommst.|wann||1
+moewe|1|1|S001355|Am Hafen wartet ein Taxi.|Taxi|🚕|0
+moewe|1|1|S001356|Das Seil ist zehn Meter lang.|Meter|📏|0
+moewe|1|1|S001357|Der Hafenmeister hat einen Stempel.|Stempel||0
+moewe|1|1|S001358|Der Kapitän kann das Schiff lenken.|lenken||0
+moewe|1|1|S001359|Das alte Boot wird sinken.|sinken||0
+moewe|1|1|S001360|Wir sparen für ein neues Boot.|sparen|🐷|0
+moewe|1|1|S001361|Die Schnecke kriecht langsam.|langsam|🐌|0
+moewe|1|1|S001362|Der Bus fährt ab hier.|ab||0
+moewe|1|1|S001363|Ein Tier schwimmt im Hafen.|Tier||0
+moewe|1|1|S001364|Die Kühe stehen auf der Wiese.|Wiese||0
+moewe|1|2|S001365|Wir fahren mit dem Taxi nach Hause.|Taxi|🚕|0
+moewe|1|2|S001366|Der Mast ist fünf Meter hoch.|Meter|📏|0
+moewe|1|2|S001367|Ich drücke den Stempel aufs Papier.|Stempel||0
+moewe|1|2|S001368|Papa darf das Auto lenken.|lenken||0
+moewe|1|2|S001369|Steine sinken im Wasser.|sinken||0
+moewe|1|2|S001370|Ich will mein Geld sparen.|sparen|🐷|0
+moewe|1|2|S001371|Die Fähre fährt ganz langsam.|langsam||0
+moewe|1|2|S001372|Wir warten bis zum Abend.|bis||0
+moewe|1|2|S001373|Eine Biene fliegt über das Deck.|Biene|🐝|0
+moewe|1|2|S001374|Über dem Hafen hängt eine Wolke.|Wolke|☁️|0
+moewe|1|3|S001375|Das gelbe Taxi hupt laut.|Taxi|🚕|0
+moewe|1|3|S001376|Der Wal ist viele Meter lang.|Meter||0
+moewe|1|3|S001377|Der Stempel hat einen Anker.|Stempel||0
+moewe|1|3|S001378|Mit dem Steuer kann man lenken.|lenken||0
+moewe|1|3|S001379|Ein Schiff darf nicht sinken.|sinken||0
+moewe|1|3|S001380|Wir sparen jede Woche.|sparen|🐷|0
+moewe|1|3|S001381|Geh bitte langsam über den Steg.|langsam||0
+moewe|1|3|S001382|Das Boot liegt vor dem Haus.|vor||0
+moewe|1|3|S001383|Welches Tier lebt im Meer?|Tier||0
+moewe|1|3|S001384|Auf der Wiese blühen Blumen.|Wiese||0
+moewe|1|4|S001385|Das Taxi bringt uns zum Hafen.|Taxi|🚕|0
+moewe|1|4|S001386|Ich springe einen Meter weit.|Meter||0
+moewe|1|4|S001387|Im Pass ist ein Stempel.|Stempel||0
+moewe|1|4|S001388|Kannst du das Velo lenken?|lenken||0
+moewe|1|4|S001389|Der Anker soll sinken.|sinken||0
+moewe|1|4|S001390|Wir sparen für die Ferien.|sparen||0
+moewe|1|4|S001391|Die Ente watschelt langsam.|langsam||0
+moewe|1|4|S001392|Ich habe nur einen Franken.|nur||0
+moewe|1|4|S001393|Die Biene summt laut.|Biene|🐝|0
+moewe|1|4|S001394|Die Wolke ist ganz grau.|Wolke|☁️|0
+moewe|1|0|S001395|Das Taxi ist gelb.|Taxi||1
+moewe|1|0|S001396|Der Baum ist drei Meter hoch.|Meter||1
+moewe|1|0|S001397|Auf dem Brief ist ein Stempel.|Stempel||1
+moewe|1|0|S001398|Ich kann den Schlitten lenken.|lenken||1
+moewe|1|0|S001399|Das Blatt wird nicht sinken.|sinken||1
+moewe|1|0|S001400|Wir müssen Wasser sparen.|sparen||1
+moewe|1|0|S001401|Die Schildkröte ist langsam.|langsam||1
+moewe|1|0|S001402|Das Boot legt ab.|ab||1
+moewe|1|0|S001403|Ich zähle bis zehn.|bis||1
+moewe|1|0|S001404|Ich warte vor der Tür.|vor||1
+moewe|1|0|S001405|Ich will nur spielen.|nur||1
+moewe|2|1|S001406|Die Kapitänin hat eine Tochter.|Tochter|👧|0
+moewe|2|1|S001407|Oma spielt mit ihrem Enkel.|Enkel||0
+moewe|2|1|S001408|Wir lieben unsere Katze.|lieben|❤️|0
+moewe|2|1|S001409|Fische leben im Wasser.|leben||0
+moewe|2|1|S001410|Wir reden mit Opa.|reden||0
+moewe|2|1|S001411|Ich will dich um Hilfe bitten.|bitten||0
+moewe|2|1|S001412|Kannst du mir helfen?|mir||0
+moewe|2|1|S001413|Eine Fliege sitzt auf dem Brot.|Fliege|🪰|0
+moewe|2|1|S001414|Zum Geburtstag darf ich mir etwas wünschen.|wünschen||0
+moewe|2|1|S001415|Das Schaf frisst Gras.|Schaf|🐑|0
+moewe|2|2|S001416|Ihre Tochter heisst Mia.|Tochter|👧|0
+moewe|2|2|S001417|Der Enkel besucht den Opa.|Enkel||0
+moewe|2|2|S001418|Alle Kinder lieben Glace.|lieben||0
+moewe|2|2|S001419|Wo leben die Pinguine?|leben|🐧|0
+moewe|2|2|S001420|Die Eltern reden leise.|reden||0
+moewe|2|2|S001421|Darf ich um ein Glas Wasser bitten?|bitten||0
+moewe|2|2|S001422|Ich schenke dir eine Muschel.|dir||0
+moewe|2|2|S001423|Der Frosch springt in den Teich.|Frosch|🐸|0
+moewe|2|2|S001424|Die Fliege summt am Fenster.|Fliege|🪰|0
+moewe|2|2|S001425|Was willst du dir wünschen?|wünschen||0
+moewe|2|3|S001426|Die Tochter hilft der Mama.|Tochter||0
+moewe|2|3|S001427|Der kleine Enkel schläft.|Enkel||0
+moewe|2|3|S001428|Die Eltern lieben ihre Kinder.|lieben|❤️|0
+moewe|2|3|S001429|Wir leben auf einer Insel.|leben||0
+moewe|2|3|S001430|Du kannst mit mir reden.|reden||0
+moewe|2|3|S001431|Wir bitten die Lehrerin um Hilfe.|bitten||0
+moewe|2|3|S001432|Komm zu uns ans Feuer!|uns||0
+moewe|2|3|S001433|Das Schaf hat weiche Wolle.|Schaf|🐑|0
+moewe|2|3|S001434|Ein grüner Frosch sitzt im Gras.|Frosch|🐸|0
+moewe|2|3|S001435|Die Kinder wünschen sich Schnee.|wünschen||0
+moewe|2|4|S001436|Die Tochter fährt Velo.|Tochter||0
+moewe|2|4|S001437|Der Enkel malt ein Bild.|Enkel||0
+moewe|2|4|S001438|Wir lieben das Meer.|lieben||0
+moewe|2|4|S001439|Im Wald leben viele Tiere.|leben||0
+moewe|2|4|S001440|Die Piraten reden laut.|reden||0
+moewe|2|4|S001441|Ich muss dich um etwas bitten.|bitten||0
+moewe|2|4|S001442|Wir besuchen euch morgen.|euch||0
+moewe|2|4|S001443|Die Fliege fliegt weg.|Fliege|🪰|0
+moewe|2|4|S001444|Das kleine Schaf ist müde.|Schaf|🐑|0
+moewe|2|4|S001445|Der Frosch fängt eine Fliege.|Frosch|🐸|0
+moewe|2|0|S001446|Die Tochter singt ein Lied.|Tochter||1
+moewe|2|0|S001447|Der Enkel isst Kuchen.|Enkel||1
+moewe|2|0|S001448|Hunde lieben Knochen.|lieben||1
+moewe|2|0|S001449|Kamele leben in der Wüste.|leben||1
+moewe|2|0|S001450|Wir müssen reden.|reden||1
+moewe|2|0|S001451|Du darfst mich immer bitten.|bitten||1
+moewe|2|0|S001452|Gib mir den Ball.|mir||1
+moewe|2|0|S001453|Ich helfe dir.|dir||1
+moewe|2|0|S001454|Spielst du mit uns?|uns||1
+moewe|2|0|S001455|Wir sehen euch morgen.|euch||1
+moewe|3|1|S001456|Papa schneidet mit der Säge.|Säge|🪚|0
+moewe|3|1|S001457|Mit dem Spaten graben wir.|Spaten||0
+moewe|3|1|S001458|Das Werkzeug liegt im Fach.|Fach||0
+moewe|3|1|S001459|Der Bleistift hat eine Spitze.|Spitze|✏️|0
+moewe|3|1|S001460|Die Piraten arbeiten am Schiff.|arbeiten||0
+moewe|3|1|S001461|Ich will Lesen üben.|üben||0
+moewe|3|1|S001462|Der Tisch ist aus Holz.|aus||0
+moewe|3|1|S001463|Der Pirat isst mit der Gabel.|Gabel|🍴|0
+moewe|3|1|S001464|Der Pfeil fliegt weit.|Pfeil|🏹|0
+moewe|3|1|S001465|Wie ist der Name vom Hund?|Name||0
+moewe|3|2|S001466|Die Säge ist sehr scharf.|Säge|🪚|0
+moewe|3|2|S001467|Der Spaten steht im Garten.|Spaten||0
+moewe|3|2|S001468|Mein Buch ist im Fach.|Fach||0
+moewe|3|2|S001469|Die Spitze vom Turm ist hoch.|Spitze||0
+moewe|3|2|S001470|Wir arbeiten zusammen.|arbeiten||0
+moewe|3|2|S001471|Wir üben jeden Tag.|üben||0
+moewe|3|2|S001472|Der Hammer liegt auf dem Tisch.|auf||0
+moewe|3|2|S001473|Die Freude im Hafen ist gross.|Freude||0
+moewe|3|2|S001474|Die Gabel liegt neben dem Teller.|Gabel|🍴|0
+moewe|3|2|S001475|Der Pfeil trifft das Ziel.|Pfeil|🏹|0
+moewe|3|3|S001476|Opa holt die Säge.|Säge|🪚|0
+moewe|3|3|S001477|Der Spaten ist schwer.|Spaten||0
+moewe|3|3|S001478|Jedes Kind hat ein Fach.|Fach||0
+moewe|3|3|S001479|Der Berg hat eine Spitze.|Spitze|🏔️|0
+moewe|3|3|S001480|Am Morgen arbeiten alle.|arbeiten||0
+moewe|3|3|S001481|Wir üben ein Lied.|üben||0
+moewe|3|3|S001482|Wir gehen zum Hafen.|zum||0
+moewe|3|3|S001483|Mein Name steht auf dem Heft.|Name||0
+moewe|3|3|S001484|Sie springt vor Freude.|Freude||0
+moewe|3|3|S001485|Die Gabel ist aus Silber.|Gabel|🍴|0
+moewe|3|4|S001486|Mit der Säge schneide ich Holz.|Säge|🪚|0
+moewe|3|4|S001487|Ich hole den Spaten.|Spaten||0
+moewe|3|4|S001488|Das Fach ist leer.|Fach||0
+moewe|3|4|S001489|Die Spitze vom Messer ist scharf.|Spitze||0
+moewe|3|4|S001490|Die Bauern arbeiten auf dem Feld.|arbeiten||0
+moewe|3|4|S001491|Du musst noch üben.|üben||0
+moewe|3|4|S001492|Ich gehe zur Schule.|zur||0
+moewe|3|4|S001493|Der Name vom Schiff ist Möwe.|Name||0
+moewe|3|4|S001494|Wir haben grosse Freude.|Freude||0
+moewe|3|4|S001495|Der Pfeil ist spitz.|Pfeil|🏹|0
+moewe|3|0|S001496|Die Säge ist laut.|Säge||1
+moewe|3|0|S001497|Der Gärtner hat einen Spaten.|Spaten||1
+moewe|3|0|S001498|Im Fach liegen Hefte.|Fach||1
+moewe|3|0|S001499|Die Spitze ist abgebrochen.|Spitze||1
+moewe|3|0|S001500|Wir arbeiten im Garten.|arbeiten||1
+moewe|3|0|S001501|Ich will Schwimmen üben.|üben||1
+moewe|3|0|S001502|Wir gehen aus dem Haus.|aus||1
+moewe|3|0|S001503|Die Katze liegt auf dem Sofa.|auf||1
+moewe|3|0|S001504|Wir fahren zum See.|zum||1
+moewe|3|0|S001505|Wir laufen zur Brücke.|zur||1
+moewe|4|1|S001506|Wir fahren Schlitten.|Schlitten|🛷|0
+moewe|4|1|S001507|Im Schnee machen wir einen Engel.|Engel|👼|0
+moewe|4|1|S001508|Die Glocke läutet in der Kirche.|Kirche|⛪|0
+moewe|4|1|S001509|Der Anfang ist leicht.|Anfang||0
+moewe|4|1|S001510|Wir bleiben heute drinnen.|bleiben||0
+moewe|4|1|S001511|Das Sofa ist bequem.|bequem|🛋️|0
+moewe|4|1|S001512|Ich bin grösser als du.|als||0
+moewe|4|1|S001513|Wir werfen Schneebälle.|werfen||0
+moewe|4|1|S001514|Im Eis ist ein Loch.|Loch|🕳️|0
+moewe|4|1|S001515|Die Katze ist ganz leise.|leise||0
+moewe|4|2|S001516|Der Schlitten ist schnell.|Schlitten|🛷|0
+moewe|4|2|S001517|Der Engel hat Flügel.|Engel|👼|0
+moewe|4|2|S001518|Die Kirche hat einen Turm.|Kirche|⛪|0
+moewe|4|2|S001519|Am Anfang war es kalt.|Anfang||0
+moewe|4|2|S001520|Ich will noch bleiben.|bleiben||0
+moewe|4|2|S001521|Die Mütze ist warm und bequem.|bequem||0
+moewe|4|2|S001522|Wir essen erst um sieben.|erst||0
+moewe|4|2|S001523|Kannst du die Glocke hören?|hören|🔔|0
+moewe|4|2|S001524|Wir werfen den Ball weit.|werfen||0
+moewe|4|2|S001525|Die Maus hat ein Loch.|Loch||0
+moewe|4|3|S001526|Ich ziehe den Schlitten.|Schlitten|🛷|0
+moewe|4|3|S001527|Auf dem Baum sitzt ein Engel.|Engel|👼|0
+moewe|4|3|S001528|Wir gehen in die Kirche.|Kirche|⛪|0
+moewe|4|3|S001529|Das ist erst der Anfang.|Anfang||0
+moewe|4|3|S001530|Die Vögel bleiben im Winter hier.|bleiben||0
+moewe|4|3|S001531|Die Stiefel sind bequem.|bequem||0
+moewe|4|3|S001532|Ich komme gleich.|gleich||0
+moewe|4|3|S001533|Sprich bitte leise.|leise||0
+moewe|4|3|S001534|Ich kann den Wind hören.|hören||0
+moewe|4|3|S001535|Wer kann am weitesten werfen?|werfen||0
+moewe|4|4|S001536|Der Schlitten steht im Keller.|Schlitten|🛷|0
+moewe|4|4|S001537|Mama bastelt einen Engel.|Engel|👼|0
+moewe|4|4|S001538|Die Kirche ist alt.|Kirche|⛪|0
+moewe|4|4|S001539|Der Anfang vom Buch ist spannend.|Anfang||0
+moewe|4|4|S001540|Wir bleiben zusammen.|bleiben||0
+moewe|4|4|S001541|Mein Bett ist bequem.|bequem||0
+moewe|4|4|S001542|Wir laufen weiter.|weiter||0
+moewe|4|4|S001543|Der Fuchs gräbt ein Loch.|Loch||0
+moewe|4|4|S001544|Im Schnee ist es leise.|leise||0
+moewe|4|4|S001545|Wir hören die Glocken.|hören|🔔|0
+moewe|4|0|S001546|Der Schlitten ist aus Holz.|Schlitten||1
+moewe|4|0|S001547|Der Engel ist golden.|Engel||1
+moewe|4|0|S001548|Die Kirche steht im Dorf.|Kirche||1
+moewe|4|0|S001549|Am Anfang ist alles neu.|Anfang||1
+moewe|4|0|S001550|Wir bleiben im Bett.|bleiben||1
+moewe|4|0|S001551|Die Hose ist bequem.|bequem||1
+moewe|4|0|S001552|Der Bär ist stärker als ich.|als||1
+moewe|4|0|S001553|Es ist erst acht Uhr.|erst||1
+moewe|4|0|S001554|Das Essen ist gleich fertig.|gleich||1
+moewe|4|0|S001555|Wir fahren weiter.|weiter||1
+moewe|5|1|S001556|Auf der Insel ist ein Vulkan.|Vulkan|🌋|0
+moewe|5|1|S001557|Der Raum ist gross und hell.|Raum||0
+moewe|5|1|S001558|Die Flüsse fliessen ins Meer.|fliessen||0
+moewe|5|1|S001559|Die Kinder staunen.|staunen|😮|0
+moewe|5|1|S001560|Ich will früh aufwachen.|aufwachen|⏰|0
+moewe|5|1|S001561|Das Wasser ist klar.|klar|💧|0
+moewe|5|1|S001562|Es ist so heiss hier.|so||0
+moewe|5|1|S001563|Das Kissen ist weich.|weich||0
+moewe|5|1|S001564|Wir malen einen Vulkan.|malen|🎨|0
+moewe|5|1|S001565|Im Felsen ist ein Nest.|Nest|🪺|0
+moewe|5|2|S001566|Der Vulkan raucht.|Vulkan|🌋|0
+moewe|5|2|S001567|Im Raum stehen zehn Stühle.|Raum||0
+moewe|5|2|S001568|Die Tränen fliessen.|fliessen||0
+moewe|5|2|S001569|Wir staunen über das Feuer.|staunen||0
+moewe|5|2|S001570|Wann willst du aufwachen?|aufwachen|⏰|0
+moewe|5|2|S001571|Der Himmel ist klar.|klar||0
+moewe|5|2|S001572|Wir gehen um den Berg.|um||0
+moewe|5|2|S001573|Der Regen ist warm.|Regen|🌧️|0
+moewe|5|2|S001574|Das Fell ist weich.|weich||0
+moewe|5|2|S001575|Die Kinder malen Bilder.|malen|🎨|0
+moewe|5|3|S001576|Der Vulkan ist sehr hoch.|Vulkan|🌋|0
+moewe|5|3|S001577|Wir räumen den Raum auf.|Raum||0
+moewe|5|3|S001578|Bäche fliessen den Berg hinunter.|fliessen||0
+moewe|5|3|S001579|Alle staunen über die Sterne.|staunen|✨|0
+moewe|5|3|S001580|Morgen müssen wir früh aufwachen.|aufwachen||0
+moewe|5|3|S001581|Ist das klar?|klar||0
+moewe|5|3|S001582|Wir gehen nun los.|nun||0
+moewe|5|3|S001583|Die Möwe baut ein Nest.|Nest|🪺|0
+moewe|5|3|S001584|Nach dem Regen kommt die Sonne.|Regen|🌧️|0
+moewe|5|3|S001585|Wir malen mit Farben.|malen|🎨|0
+moewe|5|4|S001586|Der Vulkan spuckt Feuer.|Vulkan|🌋|0
+moewe|5|4|S001587|Der Raum ist dunkel.|Raum||0
+moewe|5|4|S001588|Die Bäche fliessen schnell.|fliessen||0
+moewe|5|4|S001589|Da staunen wir!|staunen||0
+moewe|5|4|S001590|Ich will nicht aufwachen.|aufwachen||0
+moewe|5|4|S001591|Die Luft ist klar und frisch.|klar||0
+moewe|5|4|S001592|Wir waren schon einmal hier.|einmal||0
+moewe|5|4|S001593|Die Butter ist weich.|weich||0
+moewe|5|4|S001594|Im Nest sind drei Eier.|Nest|🪺|0
+moewe|5|4|S001595|Wir spielen im Regen.|Regen|🌧️|0
+moewe|5|0|S001596|Der Vulkan ist ruhig.|Vulkan||1
+moewe|5|0|S001597|Der Raum hat zwei Fenster.|Raum||1
+moewe|5|0|S001598|Die Flüsse fliessen schnell.|fliessen||1
+moewe|5|0|S001599|Wir staunen über den Regenbogen.|staunen||1
+moewe|5|0|S001600|Der Bär will nicht aufwachen.|aufwachen||1
+moewe|5|0|S001601|Der See ist ganz klar.|klar||1
+moewe|5|0|S001602|Das Eis ist so kalt.|so||1
+moewe|5|0|S001603|Wir sitzen um den Tisch.|um||1
+moewe|5|0|S001604|Was machen wir nun?|nun||1
+moewe|5|0|S001605|Ich war einmal am Meer.|einmal||1
+moewe|6|1|S001606|Ein Dieb klaut den Schatz.|Dieb||0
+moewe|6|1|S001607|Ich lese einen Comic.|Comic|📖|0
+moewe|6|1|S001608|Die Frösche quaken laut.|quaken|🐸|0
+moewe|6|1|S001609|Bitte nicht stören!|stören||0
+moewe|6|1|S001610|Die Kängurus boxen.|boxen|🦘|0
+moewe|6|1|S001611|Die Wunde kann bluten.|bluten|🩹|0
+moewe|6|1|S001612|Die Maus ist arm und hungrig.|arm||0
+moewe|6|1|S001613|Hier darf man spielen.|man||0
+moewe|6|1|S001614|Ich habe grossen Hunger.|Hunger||0
+moewe|6|1|S001615|Heute ist ein Fest.|Fest|🎉|0
+moewe|6|2|S001616|Der Dieb rennt weg.|Dieb||0
+moewe|6|2|S001617|Der Comic ist lustig.|Comic|📖|0
+moewe|6|2|S001618|Hörst du die Frösche quaken?|quaken|🐸|0
+moewe|6|2|S001619|Der Hund will nicht stören.|stören||0
+moewe|6|2|S001620|Zwei Hasen boxen im Gras.|boxen||0
+moewe|6|2|S001621|Die Nase kann bluten.|bluten||0
+moewe|6|2|S001622|Der Pirat ist arm.|arm||0
+moewe|6|2|S001623|Weisst du, ob es regnet?|ob||0
+moewe|6|2|S001624|Nach dem Spiel gehe ich unter die Dusche.|Dusche|🚿|0
+moewe|6|2|S001625|Die weisse Feder ist leicht.|Feder|🪶|0
+moewe|6|3|S001626|Akubine fängt den Dieb.|Dieb||0
+moewe|6|3|S001627|Im Comic gibt es Piraten.|Comic|📖|0
+moewe|6|3|S001628|Im Teich quaken die Frösche.|quaken|🐸|0
+moewe|6|3|S001629|Darf ich kurz stören?|stören||0
+moewe|6|3|S001630|Die Kinder boxen nicht.|boxen||0
+moewe|6|3|S001631|Ein Kratzer kann bluten.|bluten|🩹|0
+moewe|6|3|S001632|Ohne Geld ist man arm.|arm||0
+moewe|6|3|S001633|Der Dieb springt ins Wasser.|ins||0
+moewe|6|3|S001634|Wir feiern ein Fest.|Fest|🎉|0
+moewe|6|3|S001635|Ich habe keinen Hunger.|Hunger||0
+moewe|6|4|S001636|Der Dieb hat den Schlüssel.|Dieb||0
+moewe|6|4|S001637|Wir lesen den Comic zusammen.|Comic|📖|0
+moewe|6|4|S001638|Am Abend quaken die Frösche.|quaken|🐸|0
+moewe|6|4|S001639|Laute Musik kann stören.|stören||0
+moewe|6|4|S001640|Im Ring boxen zwei Bären.|boxen||0
+moewe|6|4|S001641|Wenn ich falle, kann es bluten.|bluten||0
+moewe|6|4|S001642|Der Fischer ist nicht arm.|arm||0
+moewe|6|4|S001643|Das Buch fällt vom Tisch.|vom||0
+moewe|6|4|S001644|Die Dusche ist warm.|Dusche|🚿|0
+moewe|6|4|S001645|Der Papagei verliert eine Feder.|Feder|🪶|0
+moewe|6|0|S001646|Der Dieb versteckt sich.|Dieb||1
+moewe|6|0|S001647|Der Comic hat viele Bilder.|Comic||1
+moewe|6|0|S001648|Enten können quaken.|quaken||1
+moewe|6|0|S001649|Ich will dich nicht stören.|stören||1
+moewe|6|0|S001650|Die Bären boxen im Spass.|boxen||1
+moewe|6|0|S001651|Der Finger kann bluten.|bluten||1
+moewe|6|0|S001652|Die Familie ist arm.|arm||1
+moewe|6|0|S001653|Wie schreibt man das?|man||1
+moewe|6|0|S001654|Ich frage, ob du kommst.|ob||1
+moewe|6|0|S001655|Wir gehen ins Bett.|ins||1
+moewe|6|0|S001656|Der Apfel fällt vom Baum.|vom||1
 `;
 /* Kokosbucht und Donnerfels (claude/inhalte/kokosbucht_saetze.csv, donnerfels_saetze.csv, kokosbucht_reserve.csv)
    Je Zeile: Insel | Abenteuer | Runde | Satz-ID | Lösung | Bild | Einzahl (bei Mehrzahl) | Wortformen | Zusatz */
@@ -2749,6 +3055,7 @@ function karte(){
       ${inselKnopf('tier')}
       <button class="schiff-zelle" data-go="umkleide"><div class="schiff-bild">${schiffSVG(S.figur)}</div><span>Dein Schiff</span></button>
       ${inselKnopf('muschel')}
+      ${inselKnopf('moewe')}
       ${inselKnopf('kokos')}
       ${inselKnopf('donner')}
     </div>
@@ -2772,7 +3079,7 @@ function karte(){
 function inselKnopf(id){
   const i=INSELN[id], frei=inselOffen(id), fertig=inselGeschafft(id);
   const jetzt = frei && !fertig && INSEL_REIHE.filter(x=>inselOffen(x) && !inselGeschafft(x)).pop()===id;
-  const platz = {tier:'p-tier', muschel:'b0', kokos:'b1', donner:'b2'}[id] || 'b2';
+  const platz = {tier:'p-tier', muschel:'b0', moewe:'b1', kokos:'b2', donner:'b3'}[id] || 'b3';
   const bild = id==='tier' ? '🌴🐾' : i.bild;
   return `<button class="insel ${platz} ${jetzt?'aktiv':frei?'frei':'bald'}" data-insel="${id}">${bild}<span>${i.name}</span>${!frei?'<small>🔒 im Nebel</small>':rueckOffen(id)?'<small class="glanz-text">✨ Kartenstück!</small>':fertig?'<small>⭐ geschafft</small>':''}</button>`;
 }
@@ -4448,8 +4755,8 @@ function eltern(){
        <small>${esc(b.rolle)} · ${b.preis} 🪙${da?' · ✓ schon da':''}</small></div>`; }).join('')}
 
    <h3>Seereise (Levels)</h3>
-   <div class="hinweis">Die Inseln kommen der Reihe nach. 🐾 Wildtatzen-Insel = Level 1: Lückenwort. 🐚 Muschelmarkt = Level 1: Lückenwort mit weiteren Wörtern des Grundwortschatzes (Wochentage, Monate, Modalverben, kleine Wörter). 🥥 Kokosbucht = Level 2: Wortgruppen mit 2 und 3 Wörtern («die Katze», «die braune Katze»), dazwischen immer wieder Mehrzahl («die Äpfel»). ⛈️ Donnerfels = Level 3: 4 Wörter und erste kurze Sätze. Eine Insel öffnet sich, wenn die vorherige geschafft ist.</div>
-   <div class="zeile">${['muschel','kokos','donner'].map(id=>`<label><input type="checkbox" data-ifrei="${id}" ${(S.inselFrei||{})[id]?'checked':''}> ${INSELN[id].bild} ${INSELN[id].name} jetzt schon öffnen</label>`).join(' ')}</div>
+   <div class="hinweis">Die Inseln kommen der Reihe nach. 🐾 Wildtatzen-Insel = Level 1: Lückenwort. 🐚 Muschelmarkt = Level 1: Lückenwort mit weiteren Wörtern des Grundwortschatzes (Wochentage, Monate, Modalverben, kleine Wörter). ⚓ Möwenhafen = Level 1: Lückenwort mit den letzten Wörtern des Grundwortschatzes Klasse 1/2 und Wiederholung schwieriger Wörter. 🥥 Kokosbucht = Level 2: Wortgruppen mit 2 und 3 Wörtern («die Katze», «die braune Katze»), dazwischen immer wieder Mehrzahl («die Äpfel»). ⛈️ Donnerfels = Level 3: 4 Wörter und erste kurze Sätze. Eine Insel öffnet sich, wenn die vorherige geschafft ist.</div>
+   <div class="zeile">${['muschel','moewe','kokos','donner'].map(id=>`<label><input type="checkbox" data-ifrei="${id}" ${(S.inselFrei||{})[id]?'checked':''}> ${INSELN[id].bild} ${INSELN[id].name} jetzt schon öffnen</label>`).join(' ')}</div>
    <div class="feld"><label><input type="checkbox" id="erklSchalter" ${E.erklaerungen!==false?'checked':''}> <b>Erklärungen bei Fehlern</b> <small>(kurze Regel im grünen Kasten; nur wenn sie den Fehler genau erklärt)</small></label></div>
    <div class="feld"><span><b>Striche</b> auf Kokosbucht und Donnerfels (ein Strich pro Wort, das Kind schreibt darauf):</span></div>
    <div class="zeile">${[['immer','an'],['aus','aus']].map(([v,l])=>`<label><input type="radio" name="striche" value="${v}" ${((E.striche||'immer')==='aus'?'aus':'immer')===v?'checked':''}> ${l}</label>`).join(' ')}</div>
