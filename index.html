@@ -3609,34 +3609,52 @@ function zuruecksetzenHTML(){
     ...(S.schiffe||[]).map(id=>kn('schiff',id,'Schiff: '+esc((SCHIFFE.find(x=>x.id===id)||{}).name||id))),
     ...S.inventar.map((x,k)=>(x.burg||x.besuch||x.inselSchatz)?'':kn('schatz',k,esc(x.name))).filter(Boolean)
   ].join(' ');
-  return `<details class="zurueck-box"><summary>🛠 Zurücksetzen bei Durchklicken${qr.length?` · <span style="color:#c0392b">⚠️ ${qr.length} Runde(n) ungültig</span>`:''}</summary>
+  return `<details class="zurueck-box" ${zrOffen?'open':''}><summary>🛠 Zurücksetzen bei Durchklicken${qr.length?` · <span style="color:#c0392b">⚠️ ${qr.length} Runde(n) ungültig</span>`:''}</summary>
    ${qr.length?`<p style="color:#c0392b"><b>Ungültige Runden (zu viel Quatsch):</b><br>${qr.map(x=>`${x.tag}: ${esc(x.wo)}`).join('<br>')}</p>`:''}
    <div class="hinweis">Setzt den Fortschritt zurück: das gewählte Abenteuer und alle danach, auch auf den späteren Inseln (mit Insel-Truhe, Flagge, Kartenstück und Rang). Münzen bleiben, wie sie sind.</div>
    <div class="zeile"><select id="zrInsel" style="font-size:16px;padding:6px">${opt}</select>
     ab Abenteuer <select id="zrAb" style="font-size:16px;padding:6px">${[1,2,3,4,5,6].map(n=>`<option>${n}</option>`).join('')}</select>
-    <button class="knopf" id="zrOk">Zurücksetzen</button><span id="zrInfo"></span></div>
+    <button class="knopf" id="zrOk">Zurücksetzen …</button><button class="knopf rot" id="zrJa" style="display:none">Ja, zurücksetzen</button><span id="zrInfo">${zrMeldung?' ✓ '+esc(zrMeldung):''}</span></div>
    <div class="zeile" style="margin-top:8px"><button class="knopf" id="zrKiste">Quatsch-Wörter aus der Schatzkiste entfernen</button><span id="zrKInfo"></span></div>
    <p style="margin-top:10px"><b>Käufe wegnehmen</b> (Münzen kommen nicht zurück):</p>
    <div class="zeile" style="flex-wrap:wrap;gap:6px">${kaeufe||'–'}</div>
   </details>`;
 }
+let zrOffen=false, zrMeldung='';
 function bindeZuruecksetzen(){
   const $=id=>document.getElementById(id);
   if(!$('zrOk')) return;
+  const box=app.querySelector('.zurueck-box'); box.ontoggle=()=>{ zrOffen=box.open; };
   $('zrOk').onclick=()=>{ const id=$('zrInsel').value, ab=+$('zrAb').value;
-    if(!confirmEltern(`${INSELN[id].name} ab Abenteuer ${ab} und alles danach zurücksetzen?`)) return;
-    inselZuruecksetzen(id, ab); render(); };
-  $('zrKiste').onclick=()=>{ const n=kisteQuatschAufraeumen(); $('zrKInfo').textContent=` ✓ ${n} Wörter entfernt`; };
-  app.querySelectorAll('[data-weg]').forEach(b=>b.onclick=()=>{ kaufWegnehmen(b.dataset.weg, b.dataset.wid); const offen=true; render(); const d=app.querySelector('.zurueck-box'); if(d&&offen) d.open=true; });
-}
-/* Rückfrage ohne Browser-Dialog: zweimal tippen */
-let zrBestaetigt=0;
-function confirmEltern(text){
-  const info=document.getElementById('zrInfo');
-  if(Date.now()-zrBestaetigt<6000){ zrBestaetigt=0; return true; }
-  zrBestaetigt=Date.now(); if(info) info.textContent=' '+text+' Nochmals tippen zum Bestätigen.'; return false;
+    $('zrInfo').textContent=` ${INSELN[id].name} ab Abenteuer ${ab} und alles danach zurücksetzen?`; $('zrJa').style.display='inline-block'; };
+  $('zrJa').onclick=()=>{ const id=$('zrInsel').value, ab=+$('zrAb').value;
+    inselZuruecksetzen(id, ab); zrOffen=true; zrMeldung=`${INSELN[id].name} ab Abenteuer ${ab} zurückgesetzt.`; render(); };
+  $('zrKiste').onclick=()=>{
+    if(!(S.versuche||[]).length){ $('zrKInfo').textContent=' Auf diesem Gerät sind keine Antworten gespeichert. Bitte auf dem Tablet des Kindes machen.'; return; }
+    const n=kisteQuatschAufraeumen(); zrOffen=true; zrMeldung=`${n} Wörter aus der Schatzkiste entfernt.`; render(); };
+  app.querySelectorAll('[data-weg]').forEach(b=>b.onclick=()=>{ kaufWegnehmen(b.dataset.weg, b.dataset.wid); zrOffen=true; zrMeldung='Weggenommen.'; render(); });
 }
 
+/* Einmalige Rücksetzung auf dem Tablet eines bestimmten Kindes (Entscheid Eltern 29.11.2026: Durchklicken ab 24.11.).
+   Läuft einmal auf dem verbundenen Tablet dieses Kindes; danach speichert das Tablet den Stand auf dem Server. */
+const FIXES=[{id:'2026-11-29', kind:'c91f3f09-0826-44de-bde1-ddcaf541d8ae', insel:'tier', ab:5, kiste:true, besuchWeg:['papa','grosi','grummli'], burgBis:1}];
+function fixesAnwenden(){
+  try{
+    if(!S || typeof SV==='undefined' || !SV || !SV.kind_id) return;
+    S.fixes=S.fixes||{};
+    FIXES.forEach(f=>{
+      if(SV.kind_id!==f.kind) return;
+      if(!S.fixes[f.id]){
+        inselZuruecksetzen(f.insel, f.ab);
+        (f.besuchWeg||[]).forEach(id=>{ if((S.besuch||[]).includes(id)) kaufWegnehmen('besuch', id); });
+        while(f.burgBis!==undefined && (S.burg||0)>f.burgBis) kaufWegnehmen('burg','');
+        S.fixes[f.id]=heute(); setInsel(f.insel); speichern();
+      }
+      // Schatzkiste nur dort aufräumen, wo die Antworten gespeichert sind (Tablet des Kindes)
+      if(f.kiste && !S.fixes[f.id+'-kiste'] && (S.versuche||[]).length){ kisteQuatschAufraeumen(); S.fixes[f.id+'-kiste']=heute(); speichern(); }
+    });
+  }catch(e){}
+}
 function starteAbenteuer(n){
   // angefangene Abenteuer bleiben gespeichert, auch wenn das Kind zwischendurch ein anderes spielt
   S.laeufe = S.laeufe || {};
@@ -5095,6 +5113,7 @@ if(S){ setInsel((S.lauf && !S.lauf.kiste && S.lauf.ins) || S.aktInsel || 'tier')
 window.__wp = {S:()=>S, SV:()=>SV, syncJetzt, SATZ, zeige, speichern, satzZumVorlesen, setEltern:v=>{elternOk=v;}, setInsel, starteAbenteuer, abgeben, weiter, istQuatschWort, istQuatschSatz, abStand:(n,i)=>abStand(n,i), formVon};   /* nur für Tests */
 { let sp=false; try{ sp=localStorage.getItem(SPAETER)==='1'; }catch(e){}
   if(!verbunden() && !(S && sp)){ ansicht='verbinden'; VB={schritt:'login',erst:true}; } }
+fixesAnwenden();
 render();
 startAbgleich();
 })();
