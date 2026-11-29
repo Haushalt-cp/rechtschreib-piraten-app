@@ -68,6 +68,7 @@ header.kopf{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .knopf.gold{background:var(--gold);box-shadow:0 4px 0 #c08a17}
 .knopf.klein{font-size:18px;padding:10px 16px}
 .knopf:disabled{opacity:.45}
+.eltern-oben{margin-left:auto;align-self:flex-start;background:transparent;color:rgba(255,255,255,.45);font-size:13px;font-weight:400;padding:4px 8px;box-shadow:none}
 .eltern-link{margin-left:auto;background:transparent;color:rgba(255,255,255,.7);font-size:16px;text-decoration:underline;padding:10px}
 .blatt{background:var(--weiss);border-radius:28px;padding:22px;box-shadow:0 10px 0 rgba(0,0,0,.15)}
 /* Insel-Ansicht */
@@ -96,6 +97,10 @@ header.kopf{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .aku-zeile .papagei{width:84px}
 .spielblatt{display:flex;flex-direction:column;gap:12px}
 .spielblatt .aktionen{margin-top:4px;padding-top:0}
+.vorlage{font-size:40px;font-weight:800;color:#1d6b3d;background:#e3f3e8;border:3px dashed #5bb07a;border-radius:16px;padding:8px 18px;text-align:center;margin:6px auto;letter-spacing:1px}
+.zurueck-box{margin:6px 0 14px;font-size:15px;color:#6b5a45}
+.zurueck-box summary{cursor:pointer;opacity:.7}
+.zurueck-box[open] summary{opacity:1;margin-bottom:8px}
 .erklaer{font-size:22px;font-weight:700;color:#1d6b3d;background:#e3f3e8;border-radius:14px;padding:8px 14px;text-align:center}
 .dialog-hg{position:fixed;inset:0;background:rgba(10,40,70,.55);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px}
 .dialog{max-width:560px;width:100%}
@@ -2660,7 +2665,7 @@ function stueckGeben(id){ if(karteVon(id)<0) return false; S.karte=S.karte||{}; 
 function rangNr(){ if(!S || !S.ab) return 0; if(INSEL_REIHE.filter(inselGeschafft).length<2) return 0; return Math.min(RAENGE.length-1, 1+Object.keys(S.geheim||{}).length); }
 function rangName(i){ const r=RAENGE[i]; return S && S.figur && S.figur.art==='pirat' ? r.m : r.w; }
 RANG_JETZT = rangNr;
-function inselSchatzFaellig(){ return INSEL_REIHE.find(id=>INSEL_SCHATZ[id] && inselGeschafft(id) && !(S.inselSchatz||{})[id]); }
+function inselSchatzFaellig(){ return INSEL_REIHE.find(id=>INSEL_SCHATZ[id] && inselGeschafft(id) && !(S.inselSchatz||{})[id] && (S.inselProbe||{})[id]); }
 function inselSchatzGeben(id){
   const s=INSEL_SCHATZ[id]; S.inselSchatz=S.inselSchatz||{}; if(!s || S.inselSchatz[id]) return false;
   S.inselSchatz[id]=heute();
@@ -2679,7 +2684,7 @@ function render(){
   if(!S && ansicht!=='verbinden' && ansicht!=='setup'){ VB=VB||{schritt:'login',erst:true}; ansicht='verbinden'; }
   if(!S && ansicht==='setup'){ app.innerHTML=setupHTML(); return bindSetup(); }
   if(ansicht!=='figur' && ansicht!=='elternPin' && ansicht!=='eltern' && ansicht!=='verbinden' && !(S.figur&&S.figur.fertig)) ansicht='figur';
-  const f = {karte,inselSchatz,stueck,rangFeier,insel,bucht,burg,strand,werft,lager,spiel,rundeEnde,schatzwahl,kiste,kisteStart:starteKiste,laden:piratenladen,umkleide,figur,elternPin,eltern,verbinden}[ansicht] || karte;
+  const f = {ungueltig,probeStart,probeEnde,karte,inselSchatz,stueck,rangFeier,insel,bucht,burg,strand,werft,lager,spiel,rundeEnde,schatzwahl,kiste,kisteStart:starteKiste,laden:piratenladen,umkleide,figur,elternPin,eltern,verbinden}[ansicht] || karte;
   f();
   app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>zeige(b.dataset.go));
 }
@@ -2737,7 +2742,7 @@ function karte(){
     const auf=INSELN[melden].auf; setTimeout(()=>sag(`${anrede(S.figur)} ${S.name}, ich habe etwas Glänzendes gesehen! ${auf[0].toUpperCase()+auf.slice(1)} liegt noch ein Kartenstück!`),300); }
   app.innerHTML = `${kopf('🏴‍☠️ Wortschatz-Piraten')}
   <div class="karte-wrap">
-    <div class="gruss"><span class="mini-fig">${figurSVG(S.figur)}</span>Ahoi, ${anrede(S.figur)} ${esc(S.name)}!</div>
+    <div class="gruss"><span class="mini-fig">${figurSVG(S.figur)}</span>Ahoi, ${anrede(S.figur)} ${esc(S.name)}!<button class="eltern-oben" data-go="elternPin">Eltern</button></div>
     <div class="meer">
       <button class="heiminsel" id="bucht"><div class="heim-bild">${heimInselSVG()}</div><span class="heim-name">🏠 Deine Pirateninsel</span><small>Dein Zuhause</small></button>
       <button class="kisteninsel ${kisteSpielbar()?'spielbar':''}" id="kisteninsel"><div class="heim-bild">${kistenInselSVG()}</div><span class="heim-name">🧰 Deine Schatzkiste</span><small>${kisteSpielbar()?'Schatzkisten-Runde: doppelte Münzen!':'Deine Wörter-Schätze'}</small>${kisteSpielbar()?'<span class="mal-gross">×2 🪙</span>':''}</button>
@@ -2746,9 +2751,6 @@ function karte(){
       ${inselKnopf('muschel')}
       ${inselKnopf('kokos')}
       ${inselKnopf('donner')}
-    </div>
-    <div class="unten">
-      <button class="eltern-link" data-go="elternPin">Eltern</button>
     </div>
     ${speicherOk?'':'<div class="hinweis">⚠️ Speichern geht in diesem Browser nicht.</div>'}
   </div>`;
@@ -2903,7 +2905,7 @@ function insel(){
   const pos = p => `left:${p[0]}%;top:${p[1]}%`;
   const steine = stand.map((x,i)=>{
     const {n,a,o,lauf}=x;
-    const info = !o ? '' : lauf ? `Runde ${lauf.r} von 4` : a.runden ? `Runde ${a.runden+1} von 4` : a.erfuellt ? `⭐ ${a.durchgaenge}×` : 'Los!';
+    const info = !o ? '' : (a.probe || (lauf && lauf.probe)) ? '🧰 Schatzprobe' : lauf ? `Runde ${lauf.r} von 4` : a.runden ? `Runde ${a.runden+1} von 4` : a.erfuellt ? `⭐ ${a.durchgaenge}×` : 'Los!';
     const cls = a.erfuellt ? 'fertig' : !o ? 'zu' : '';
     return `<button class="stein ${cls} ${i===jetzt?'jetzt':''}" style="${pos(W.st[i])}" data-ab="${n}" ${o?'':'disabled'}>
       <div class="stein-rund">${ABENTEUER_BILD[i]}<span class="stein-nr">${a.erfuellt?'⭐':o?n:'🔒'}</span></div>
@@ -2912,7 +2914,7 @@ function insel(){
   const rueck = rueckOffen(INSEL.id);
   const gruss = rueck ? 'Da glänzt etwas! Hier liegt noch ein Kartenstück!' : `Ahoi, ${anrede(S.figur)} ${S.name}!`;
   app.innerHTML = `${kopf((INSEL.id==='tier'?'🌴 ':INSEL.bild+' ')+INSEL.name,'karte')}
-    <div class="insel-oben">${aku(gruss,'sprich')}${rueck?`<button class="knopf gold glanz" id="rueck">🧩 ${rueckLaeuft(INSEL.id)?'Weiter: Kartenstück holen':'Kartenstück holen!'}</button>`:''}<button class="knopf" data-go="karte">🗺️ Zurück zur Schatzkarte</button></div>
+    <div class="insel-oben">${aku(gruss,'sprich')}${inselProbeOffen(INSEL.id)?`<button class="knopf gold glanz" id="inselprobe">🏝️ ${(S.laeufe||{})['ip:'+INSEL.id]?'Weiter: Inselprobe':'Inselprobe: Öffne die Truhe!'}</button>`:''}${rueck?`<button class="knopf gold glanz" id="rueck">🧩 ${rueckLaeuft(INSEL.id)?'Weiter: Kartenstück holen':'Kartenstück holen!'}</button>`:''}<button class="knopf" data-go="karte">🗺️ Zurück zur Schatzkarte</button></div>
     <div class="inselkarte ${hoch?'hoch':''}" style="margin-top:12px">
       ${landSVG()}
       ${W.deko.map(([e,x,y])=>`<span class="deko" style="left:${x}%;top:${y}%">${e}</span>`).join('')}
@@ -2924,9 +2926,10 @@ function insel(){
     </div>
     ${parm.wahl ? rundenWahlHTML(parm.wahl) : ''}`;
   const rk=document.getElementById('rueck'); if(rk) rk.onclick=()=>starteRueckkehr(INSEL.id);
+  const ip=document.getElementById('inselprobe'); if(ip) ip.onclick=()=>starteInselProbe(INSEL.id);
   app.querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>{
     const n=+b.dataset.ab, a=abStand(n);
-    if(laufVon(n) || (!a.runden && !a.erfuellt)) return starteAbenteuer(n);   // angefangen oder ganz neu: direkt los
+    if(laufVon(n) || a.probe || (!a.runden && !a.erfuellt)) return starteAbenteuer(n);   // angefangen oder ganz neu: direkt los
     zeige('insel',{wahl:n}); sag('Wo willst du weitermachen?');
   });
   if(parm.wahl){
@@ -2958,13 +2961,14 @@ function rundenWahlHTML(n){
 function laufParken(){
   const L=S.lauf; if(!L) return; S.laeufe=S.laeufe||{};
   if(L.rueck){ L.fb=null; S.laeufe.rueck=L; }
+  else if(L.inselProbe){ L.fb=null; S.laeufe['ip:'+L.ins]=L; }
   else if(!L.uebung) S.laeufe[L.kiste?0:laufKey(L)]=L;
   S.lauf=null;
 }
 /* Runde verwerfen: zählt nicht, Sätze werden wieder frei */
 function verwerfeLauf(L){
   if(!L) return;
-  if(!L.kiste && !L.uebung){
+  if(!L.kiste && !L.uebung && !L.probe && !L.inselProbe && !L.rueck){
     const a=abStand(L.a, L.ins||'tier'); a.punkte=a.punkte||{richtig:0,gesamt:0};
     a.punkte.richtig=Math.max(0,a.punkte.richtig-(L.richtig||0)); a.punkte.gesamt=Math.max(0,a.punkte.gesamt-(L.gesamt||0));
     const ids=new Set(L.aufgaben.map(t=>t.sid)); a.saetze=(a.saetze||[]).filter(x=>!ids.has(x));
@@ -2995,10 +2999,344 @@ function abbruchFrage(){
     zeige(ziel); };
 }
 
+/* =========================================================================
+   SCHUTZ GEGEN DURCHKLICKEN (Entscheid Eltern 29.11.2026, claude/weiterkommen-schutz.md)
+   - Quatsch zählt nicht: 1. Mal nochmals hören, 2. Mal abschreiben (genau).
+   - Mehr als 3 Quatsch-Antworten in einer Runde: Runde zählt nicht, keine Münzen.
+   - Schatzprobe am Ende jedes Abenteuers (2/3 richtig, sofort wiederholbar).
+   - Pflicht-Schatzkisten-Runde vor einem neuen Abenteuer (ab 6 fälligen Wörtern oder 20 in der Kiste).
+   - Inselprobe vor der Truhe mit dem X.
+   ========================================================================= */
+const QUATSCH_MAX = 3;          // mehr als so viele Quatsch-Antworten: Runde zählt nicht
+const PROBE_MAX = 8;            // höchstens so viele Wörter in der Schatzprobe
+const PROBE_ANTEIL = 2/3;       // so viel muss in Schatzprobe und Inselprobe richtig sein
+const INSELPROBE_N = 12;        // Aufgaben in der Inselprobe
+const KISTE_VOLL = 20;          // ab so vielen Wörtern in der Schatzkiste zuerst eine Schatzkisten-Runde
+const KISTE_PFLICHT = 6;        // ab so vielen fälligen, heute noch nicht geübten Wörtern zuerst eine Schatzkisten-Runde
+const SCHUTZ_TEXTE = {
+  quatschWort: 'Hoppla! Hör nochmals gut zu und schreib das ganze Wort.',
+  quatschSatz: 'Hoppla! Hör nochmals gut zu und schreib alle Wörter.',
+  abschreiben: 'Schau gut hin und schreib es ab.',
+  genauer: 'Schau nochmals genau hin. Schreib es genau so ab.',
+  abgeschrieben: 'Gut abgeschrieben! Das üben wir bald nochmals.',
+  ungueltig: 'Hoppla! Da waren zu viele Buchstaben einfach so getippt. Diese Runde zählt nicht. Probier es nochmals, du schaffst das!',
+  probeStart: 'Jetzt kommt die Schatzprobe! Kannst du die schwierigen Wörter von diesem Abenteuer?',
+  probeOk: 'Schatzprobe geschafft! Super!',
+  probeNochmal: 'Fast! Probier die Schatzprobe gleich nochmals. Du schaffst das!',
+  inselProbeStart: 'Jetzt kommt die Inselprobe! Zeig, was du auf dieser Insel gelernt hast. Dann geht die Truhe auf!',
+  inselProbeNochmal: 'Fast! Probier die Inselprobe gleich nochmals. Du schaffst das!',
+  pflichtKiste: 'Bevor wir lossegeln, schauen wir in deine Schatzkiste!'
+};
+
+/* ---- Quatsch erkennen ---- */
+function qNorm(w){ return String(w||'').toLowerCase().replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss').replace(/[^a-z]/g,''); }
+function qLcs(a,b){ const n=b.length; let p=new Array(n+1).fill(0);
+  for(let i=1;i<=a.length;i++){ const c=[0]; for(let j=1;j<=n;j++) c[j]= a[i-1]===b[j-1] ? p[j-1]+1 : Math.max(p[j],c[j-1]); p=c; } return p[n]; }
+function istQuatschWort(ist, soll){
+  const roh=String(ist||'').trim();
+  if(!roh || !/[A-Za-zÄÖÜäöüß]/.test(roh)) return true;          // leer, nur Zahlen oder Satzzeichen
+  const i=qNorm(roh), s=qNorm(soll);
+  if(!s) return false;
+  if(i.length>=3 && /^(.)\1+$/.test(i)) return true;              // immer dieselbe Taste
+  const noetig = s.length<=2 ? 1 : Math.max(2, Math.ceil(s.length/2));
+  if(i.length<noetig) return true;                                // viel zu kurz
+  const l=qLcs(i,s);
+  if(l < s.length/3) return true;                                 // kaum Buchstaben des Wortes in der richtigen Reihenfolge
+  if(i.length > 2*s.length+3 && l < s.length*0.6) return true;   // lange Tastenreihe
+  return false;
+}
+/* Wortgruppe/Satz: Quatsch, wenn zu wenige Wörter erkennbar versucht wurden (bei 2 Wörtern beide, sonst mindestens die Hälfte) */
+function istQuatschSatz(eingabe, s){
+  const W=s.words, n=W.length; if(!n) return false;
+  const frei=tok(eingabe).filter(x=>!ZEICHEN.test(x));
+  let gut=0;
+  W.forEach(w=>{ const k=frei.findIndex(x=>!istQuatschWort(x,w)); if(k>=0){ gut++; frei.splice(k,1); } });
+  return gut < (n<=2 ? n : Math.ceil(n/2));
+}
+
+/* Vor der normalen Auswertung: Quatsch oder Abschreiben. true = erledigt (normale Auswertung überspringen) */
+function schutzAbgabe(L, t, s, form, eingabe){
+  const satzForm = form==='satz';
+  const soll = satzForm ? s.satz : s.words[t.wi];
+  if(t.abschreiben){
+    const genau = satzForm ? (()=>{ const v=vergleicheSatz(eingabe,s); return v.woerter.every(w=>w.art==='richtig') && !v.zuviel.length && v.endeOk; })()
+                           : pruefeLuecke(eingabe, soll, t.wi)==='richtig';
+    if(!genau){ L.hinweis=SCHUTZ_TEXTE.genauer; speichern(); render(); sag(L.hinweis); return true; }
+    abgeschriebenFertig(L, t, s, form, eingabe);
+    return true;
+  }
+  const quatsch = satzForm ? istQuatschSatz(eingabe, s) : (pruefeLuecke(eingabe, soll, t.wi)!=='richtig' && istQuatschWort(eingabe, soll));
+  if(!quatsch) return false;
+  t.q=(t.q||0)+1; L.quatsch=(L.quatsch||0)+1;
+  S.versuche.push({z:new Date().toISOString(), tag:heute(), sid:s.id, wi:t.wi, form, schatz:t.schatz, wdh:!!t.wdh, kiste:!!L.kiste, eingabe, erg:'quatsch'});
+  if(L.quatsch>QUATSCH_MAX){ rundeUngueltig(L); return true; }
+  if(t.q>=2){ t.abschreiben=true; L.hinweis=SCHUTZ_TEXTE.abschreiben; speichern(); render(); sag(L.hinweis); return true; }
+  L.hinweis = satzForm ? SCHUTZ_TEXTE.quatschSatz : SCHUTZ_TEXTE.quatschWort;
+  speichern(); render();
+  sag(L.hinweis, vorleseText(t, s, true));
+  return true;
+}
+/* Richtig abgeschrieben: zählt als nicht gekonnt, das Wort kommt in die Schatzkiste */
+function abgeschriebenFertig(L, t, s, form, eingabe){
+  const h=heute(), a=(L.kiste||L.uebung||L.probe||L.inselProbe)?null:abStand(L.a, L.ins||'tier');
+  const woerter = form==='satz' ? s.words.filter(w=>WORTKEY[w] && !BEGLEITER.has(w.toLowerCase())) : [s.words[t.wi]];
+  woerter.forEach(w=>{ const key=keyFuer(w); wlMerken(key, w, s.id); kisteFalsch(S, key, w, 'Schreibweise', h, s.id); fehlMerken(L, key, w); });
+  t.fertig=true; t.ok=false; t.abgeschrieben=true;
+  L.gesamt=(L.gesamt||0)+1;
+  if(a){ a.punkte=a.punkte||{richtig:0,gesamt:0}; a.punkte.gesamt++; }
+  if(!t.schatz && !t.wdh && !L.kiste) L.normal++;
+  S.versuche.push({z:new Date().toISOString(), tag:h, sid:s.id, wi:t.wi, form, schatz:t.schatz, wdh:!!t.wdh, kiste:!!L.kiste, eingabe, erg:'abgeschrieben'});
+  L.hinweis='';
+  L.fb={text:SCHUTZ_TEXTE.abgeschrieben, ok:false, erkl:'',
+        html: form==='satz' ? `<div class="satz"><span class="richtig-wort">${esc(s.satz)}</span></div>` : `<div class="satz">${satzHTML(s,t.wi,`<span class="richtig-wort">${esc(s.words[t.wi])}</span>`)}</div>`};
+  speichern(); render(); sag(L.fb.text);
+}
+/* Wörter, die in einem Abenteuer nicht geklappt haben, für die Schatzprobe merken */
+function fehlMerken(L, key, wort){
+  if(!L || L.kiste || L.uebung || L.rueck || L.probe || L.inselProbe) return;
+  const a=abStand(L.a, L.ins||'tier'); a.fehl=a.fehl||{}; a.fehl[key]=wort;
+}
+/* Zu viel Quatsch: Runde verwerfen, keine Münzen */
+function rundeUngueltig(L){
+  S.quatschRunden=(S.quatschRunden||[]);
+  S.quatschRunden.push({tag:heute(), wo: L.kiste?'Schatzkisten-Runde' : L.rueck?`Kartenstück ${INSELN[L.rueck].name}` : L.inselProbe?`Inselprobe ${INSELN[L.ins].name}` :
+     `${INSELN[L.ins||'tier'].name}, Abenteuer ${L.a}${L.probe?' (Schatzprobe)':L.uebung?' (üben)':`, Runde ${L.r}`}`});
+  if(S.quatschRunden.length>50) S.quatschRunden=S.quatschRunden.slice(-50);
+  const ziel = {a:L.a, ins:L.ins||'tier', kiste:!!L.kiste, rueck:L.rueck, probe:!!L.probe, inselProbe:!!L.inselProbe, uebung:!!L.uebung, r:L.r};
+  if(L.probe || L.inselProbe || L.rueck){ if(S.lauf===L) S.lauf=null; Object.keys(S.laeufe||{}).forEach(k=>{ if(S.laeufe[k]===L) delete S.laeufe[k]; }); }
+  else verwerfeLauf(L);
+  speichern();
+  zeige('ungueltig', ziel); sag(SCHUTZ_TEXTE.ungueltig);
+}
+function ungueltig(){
+  const p=parm;
+  app.innerHTML=`${kopf('🦜 Hoppla!','karte')}
+   <div class="blatt mitte" style="margin-top:20px">${aku(SCHUTZ_TEXTE.ungueltig,'troest')}<p class="mzzeile">Diese Runde zählt nicht. Keine Münzen.</p></div>
+   <div class="aktionen"><button class="knopf" data-go="karte">🗺️ Zur Karte</button><button class="knopf gruen" id="nochmal">↺ Nochmals versuchen</button></div>`;
+  document.getElementById('nochmal').onclick=()=>{
+    if(p.kiste) return starteKiste();
+    setInsel(p.ins);
+    if(p.rueck) return starteRueckkehr(p.rueck);
+    if(p.inselProbe) return starteInselProbe(p.ins);
+    if(p.uebung) return starteUebung(p.a, p.r);
+    return starteAbenteuer(p.a);
+  };
+}
+
+/* ---- Schatzprobe am Ende eines Abenteuers ---- */
+function baueProbe(S, a, ins){
+  const aus=new Set(), liste=[];
+  Object.entries(a.fehl||{}).slice(0,PROBE_MAX*2).forEach(([key,wort])=>{
+    if(liste.length>=PROBE_MAX) return;
+    const c = satzFuerWort(S, wort, null, aus, null, ins) || satzFuerWort(S, wort, null, aus);
+    if(!c) return; aus.add(c.sid); liste.push({sid:c.sid, wi:c.wi, schatz:false, wdh:true, key});
+  });
+  return formenSetzen(S, mischen(liste));
+}
+function starteProbe(n){
+  const ins=INSEL.id, a=abStand(n);
+  if(S.lauf && !(S.lauf.probe && S.lauf.a===n && S.lauf.ins===ins)) laufParken();
+  if(!S.lauf && S.laeufe && S.laeufe[abKey(n)] && S.laeufe[abKey(n)].probe){ S.lauf=S.laeufe[abKey(n)]; delete S.laeufe[abKey(n)]; }
+  if(!S.lauf){
+    const aufgaben=baueProbe(S, a, ins);
+    if(!aufgaben.length){ return probeBestanden(n, ins, []); }
+    S.lauf={a:n, ins, r:5, probe:true, aufgaben, i:0, normal:0, richtig:0, gesamt:0, fb:null};
+  }
+  const L=S.lauf;
+  if(L.aufgaben[L.i] && L.aufgaben[L.i].fertig) L.i++;
+  if(L.i>=L.aufgaben.length) return rundeFertig();
+  speichern();
+  L.fb=null; L.ansage = L.i===0 ? SCHUTZ_TEXTE.probeStart : '';
+  zeige('spiel'); vorlesenAufgabe(true);
+}
+function probeGenug(L){ return !L.gesamt || (L.richtig||0) >= Math.ceil(L.gesamt*PROBE_ANTEIL); }
+/* Abenteuer fertig (nach bestandener Schatzprobe): wie bisher nach Runde 4 */
+function probeBestanden(n, ins, gek){
+  setInsel(ins);
+  const a=abStand(n, ins), E=S.einst, bonus=(gek||[]).length*E.mzGeknackt;
+  const bonusSagen=(gek||[]).map(w=>fuell(TEXTE.geknacktBonus,{wort:w,muenzen:E.mzGeknackt}));
+  delete a.probe; a.fehl={};
+  abenteuerAbschluss(n, ins, a, a.probeMz||0, bonus, bonusSagen, SCHUTZ_TEXTE.probeOk);
+  delete a.probeMz; speichern();
+}
+function probeEnde(){
+  const p=parm;
+  app.innerHTML=`${kopf(p.insel?'🏝️ Inselprobe':'🧰 Schatzprobe','insel')}
+   <div class="blatt mitte" style="margin-top:20px">${aku(p.insel?SCHUTZ_TEXTE.inselProbeNochmal:SCHUTZ_TEXTE.probeNochmal,'troest')}
+    <p class="mzzeile">${p.richtig} von ${p.gesamt} richtig</p><p style="font-size:22px">Nötig: ${Math.ceil(p.gesamt*PROBE_ANTEIL)} richtig.</p></div>
+   <div class="aktionen"><button class="knopf" data-go="insel">🌴 Zur Insel</button><button class="knopf gruen" id="nochmal">↺ Gleich nochmals</button></div>`;
+  document.getElementById('nochmal').onclick=()=>{ setInsel(p.ins); return p.insel ? starteInselProbe(p.ins) : starteProbe(p.n); };
+}
+/* Seite nach Runde 4, wenn die Schatzprobe noch kommt */
+function probeStart(){
+  const p=parm;
+  app.innerHTML=`${kopf(p.insel?'🏝️ Inselprobe':esc(ABENTEUER[p.n-1]||''),'insel')}
+   <div class="blatt mitte" style="margin-top:20px">${aku(p.insel?SCHUTZ_TEXTE.inselProbeStart:(p.mz?fuell(TEXTE.rundeMuenzen,{muenzen:p.mz})+' ':'')+SCHUTZ_TEXTE.probeStart,'jubel')}
+    ${p.mz?`<p class="mzzeile">+${p.mz} 🪙</p>`:''}<div style="font-size:64px">${p.insel?'🏝️':'🧰'}</div></div>
+   <div class="aktionen"><button class="knopf" data-go="insel">🌴 Zur Insel</button><button class="knopf gold" id="los">${p.insel?'🏝️ Inselprobe starten':'🧰 Schatzprobe starten'}</button></div>`;
+  document.getElementById('los').onclick=()=>{ setInsel(p.ins); return p.insel ? starteInselProbe(p.ins) : starteProbe(p.n); };
+}
+
+/* ---- Inselprobe vor der Truhe mit dem X ---- */
+function inselProbeOffen(id){ return !!INSEL_SCHATZ[id] && inselGeschafft(id) && !(S.inselSchatz||{})[id] && !(S.inselProbe||{})[id]; }
+function baueInselProbe(S, id){
+  const aus=new Set(), keys=new Set(), liste=[];
+  const ganz = INSELN[id].art==='satz';
+  // bevorzugt Wörter, die auf dieser Insel schon einmal in der Schatzkiste waren
+  const warKiste = new Set(Object.keys(S.kiste));
+  const pool = mischen(SAETZE.filter(s=> s.ins===id && (ganz || s.gap>0)))
+    .sort((x,y)=> (warKiste.has(y.fid)?1:0)-(warKiste.has(x.fid)?1:0) || ((S.gesehen[x.id]||{}).t||0) - ((S.gesehen[y.id]||{}).t||0));
+  for(const x of pool){ if(liste.length>=INSELPROBE_N) break; if(aus.has(x.id) || keys.has(x.fid)) continue;
+    aus.add(x.id); keys.add(x.fid); liste.push({sid:x.id, wi:x.gap, schatz:false, wdh:true, key:x.fid}); }
+  return formenSetzen(S, mischen(liste));
+}
+function starteInselProbe(id){
+  setInsel(id); S.laeufe=S.laeufe||{};
+  const k='ip:'+id;
+  if(S.lauf && !(S.lauf.inselProbe && S.lauf.ins===id)) laufParken();
+  if(!S.lauf && S.laeufe[k]){ S.lauf=S.laeufe[k]; delete S.laeufe[k]; }
+  if(!S.lauf){
+    const aufgaben=baueInselProbe(S, id);
+    if(!aufgaben.length) return inselProbeBestanden(id);
+    S.lauf={a:0, ins:id, r:1, inselProbe:true, aufgaben, i:0, normal:0, richtig:0, gesamt:0, fb:null};
+  }
+  const L=S.lauf;
+  if(L.aufgaben[L.i] && L.aufgaben[L.i].fertig) L.i++;
+  if(L.i>=L.aufgaben.length) return rundeFertig();
+  speichern();
+  L.fb=null; L.ansage = L.i===0 ? SCHUTZ_TEXTE.inselProbeStart : '';
+  zeige('spiel'); vorlesenAufgabe(true);
+}
+function inselProbeBestanden(id){
+  S.inselProbe=S.inselProbe||{}; S.inselProbe[id]=heute();
+  inselSchatzGeben(id); speichern();
+  zeige('inselSchatz',{id}); sag(inselSchatzText(id,false));
+}
+/* Ende von Schatzprobe oder Inselprobe (aus rundeFertig). true = erledigt */
+function probeRundeFertig(L){
+  if(!L.probe && !L.inselProbe) return false;
+  S.lauf=null;
+  const gek=L.geknackt||[];
+  if(probeGenug(L)){
+    if(L.inselProbe){ const bonus=gek.length*S.einst.mzGeknackt; if(bonus) S.muenzen+=bonus; inselProbeBestanden(L.ins); return true; }
+    probeBestanden(L.a, L.ins, gek); return true;
+  }
+  speichern();
+  zeige('probeEnde',{n:L.a, ins:L.ins, insel:!!L.inselProbe, richtig:L.richtig||0, gesamt:L.gesamt||0});
+  sag(L.inselProbe?SCHUTZ_TEXTE.inselProbeNochmal:SCHUTZ_TEXTE.probeNochmal);
+  return true;
+}
+
+/* ---- Pflicht-Schatzkisten-Runde vor einem neuen Abenteuer ---- */
+function pflichtKisteNoetig(n){
+  if(kisteAngefangen()) return true;
+  if(S.pflichtOk===INSEL.id+n+'@'+heute()) return false;   // für dieses Abenteuer heute schon erledigt
+  if(kisteRundenHeute()>=KISTE_PRO_TAG) return false;
+  const h=heute(), drin=Object.values(S.kiste).filter(k=>k.status==='kiste');
+  if(!drin.length) return false;
+  const faellig = faelligeSchatzwoerter(S, h).filter(key=>S.kiste[key].letzte!==h).length;
+  return drin.length>=KISTE_VOLL || faellig>=KISTE_PFLICHT;
+}
+
+/* ---- Eltern: Zurücksetzen bei Durchklicken ---- */
+function inselZuruecksetzen(id, ab){
+  const i0=INSEL_REIHE.indexOf(id); if(i0<0) return;
+  const weg=new Set();
+  INSEL_REIHE.forEach((ins,i)=>{ if(i<i0) return;
+    [1,2,3,4,5,6].forEach(n=>{ if(i>i0 || n>=ab){ const k=abKey(n,ins); delete S.ab[k]; if(S.laeufe) delete S.laeufe[k]; } });
+    if(S.laeufe) delete S.laeufe['ip:'+ins];
+    weg.add(ins);
+  });
+  if(S.lauf && !S.lauf.kiste && weg.has(S.lauf.ins||S.lauf.rueck||'tier')) S.lauf=null;
+  if(S.laeufe && S.laeufe.rueck && weg.has(S.laeufe.rueck.rueck)) delete S.laeufe.rueck;
+  weg.forEach(ins=>{
+    ['inselSchatz','inselProbe','karte','rueckkehr','rueckGemeldet'].forEach(f=>{ if(S[f]) delete S[f][ins]; });
+    if(ins!==id && S.inselFrei) delete S.inselFrei[ins];
+    const sch=INSEL_SCHATZ[ins];
+    if(sch){ S.inventar=S.inventar.filter(x=>x.inselSchatz!==ins); if(S.figur && S.figur.an && S.figur.an.flagge===sch.name) delete S.figur.an.flagge; }
+  });
+  S.rangGefeiert=Math.min(S.rangGefeiert||0, rangNr());
+  speichern();
+}
+/* Schatzkisten-Wörter entfernen, die nur durch Quatsch hineingekommen sind */
+function kisteQuatschAufraeumen(){
+  let n=0;
+  Object.entries(S.kiste).forEach(([key,k])=>{
+    if(k.status!=='kiste') return;
+    const falsch = S.versuche.filter(v=>{ const s=SATZ[v.sid]; if(!s || !s.words.includes(k.wort)) return false;
+      if(v.erg==='richtig' || v.erg==='quatsch') return false;
+      if(v.erg && v.erg.w) return !(v.erg.w.every(x=>x==='richtig') && v.erg.ende);
+      return true; });
+    if(!falsch.length) return;
+    const ehrlich = falsch.some(v=>{
+      if(v.erg==='abgeschrieben') return false;
+      if(v.form==='satz') return tok(v.eingabe||'').some(x=>!ZEICHEN.test(x) && !istQuatschWort(x,k.wort));
+      return !istQuatschWort(v.eingabe, k.wort); });
+    if(!ehrlich){ delete S.kiste[key]; n++; }
+  });
+  speichern(); return n;
+}
+function kaufWegnehmen(art, id){
+  if(art==='besuch'){ S.besuch=(S.besuch||[]).filter(x=>x!==id); const b=BESUCH.find(x=>x.id===id);
+    const namen=new Set(['Besuch: '+besuchEinst(id).name, 'Besuch: '+(b?b.name:'')]);
+    let einmal=false; S.inventar=S.inventar.filter(x=>{ if(!einmal && x.besuch && namen.has(x.name)){ einmal=true; return false; } return true; }); }
+  if(art==='burg' && S.burg>0){ const name='Burg: '+BURG_TEILE[S.burg-1][0]; S.burg--; const k=S.inventar.map(x=>x.name).lastIndexOf(name); if(k>=0) S.inventar.splice(k,1); }
+  if(art==='strand') S.strand=(S.strand||[]).filter(x=>x!==id);
+  if(art==='steg' && S.steg>0) S.steg--;
+  if(art==='leucht' && S.leucht>0) S.leucht--;
+  if(art==='schiff'){ S.schiffe=(S.schiffe||[]).filter(x=>x!==id); if(S.figur.schiff===id) S.figur.schiff=''; }
+  if(art==='schatz'){ const k=+id, x=S.inventar[k]; if(x && !x.burg && !x.besuch){ S.inventar.splice(k,1);
+    Object.keys(S.figur.an||{}).forEach(f=>{ if(S.figur.an[f]===x.name && !S.inventar.some(y=>y.name===x.name)) delete S.figur.an[f]; }); } }
+  speichern();
+}
+function zuruecksetzenHTML(){
+  const qr=(S.quatschRunden||[]).slice(-8).reverse();
+  const opt=INSEL_REIHE.map(id=>`<option value="${id}">${INSELN[id].bild} ${esc(INSELN[id].name)}</option>`).join('');
+  const kn=(art,id,txt)=>`<button class="knopf klein" data-weg="${art}" data-wid="${esc(String(id))}">✕ ${txt}</button>`;
+  const kaeufe=[
+    ...(S.besuch||[]).map(id=>kn('besuch',id,'Besuch: '+esc(besuchEinst(id).name))),
+    ...(S.burg>0?[kn('burg','', 'Burg: '+esc(BURG_TEILE[S.burg-1][0])+' (letztes Teil)')]:[]),
+    ...(S.strand||[]).map(n=>kn('strand',n,'Strand: '+esc(n))),
+    ...(S.steg>0?[kn('steg','', 'Steg: '+esc(STEG_TEILE[S.steg-1][0]))]:[]),
+    ...(S.leucht>0?[kn('leucht','', 'Leuchtturm: '+esc(LEUCHT_TEILE[S.leucht-1][0]))]:[]),
+    ...(S.schiffe||[]).map(id=>kn('schiff',id,'Schiff: '+esc((SCHIFFE.find(x=>x.id===id)||{}).name||id))),
+    ...S.inventar.map((x,k)=>(x.burg||x.besuch||x.inselSchatz)?'':kn('schatz',k,esc(x.name))).filter(Boolean)
+  ].join(' ');
+  return `<details class="zurueck-box"><summary>🛠 Zurücksetzen bei Durchklicken${qr.length?` · <span style="color:#c0392b">⚠️ ${qr.length} Runde(n) ungültig</span>`:''}</summary>
+   ${qr.length?`<p style="color:#c0392b"><b>Ungültige Runden (zu viel Quatsch):</b><br>${qr.map(x=>`${x.tag}: ${esc(x.wo)}`).join('<br>')}</p>`:''}
+   <div class="hinweis">Setzt den Fortschritt zurück: das gewählte Abenteuer und alle danach, auch auf den späteren Inseln (mit Insel-Truhe, Flagge, Kartenstück und Rang). Münzen bleiben, wie sie sind.</div>
+   <div class="zeile"><select id="zrInsel" style="font-size:16px;padding:6px">${opt}</select>
+    ab Abenteuer <select id="zrAb" style="font-size:16px;padding:6px">${[1,2,3,4,5,6].map(n=>`<option>${n}</option>`).join('')}</select>
+    <button class="knopf" id="zrOk">Zurücksetzen</button><span id="zrInfo"></span></div>
+   <div class="zeile" style="margin-top:8px"><button class="knopf" id="zrKiste">Quatsch-Wörter aus der Schatzkiste entfernen</button><span id="zrKInfo"></span></div>
+   <p style="margin-top:10px"><b>Käufe wegnehmen</b> (Münzen kommen nicht zurück):</p>
+   <div class="zeile" style="flex-wrap:wrap;gap:6px">${kaeufe||'–'}</div>
+  </details>`;
+}
+function bindeZuruecksetzen(){
+  const $=id=>document.getElementById(id);
+  if(!$('zrOk')) return;
+  $('zrOk').onclick=()=>{ const id=$('zrInsel').value, ab=+$('zrAb').value;
+    if(!confirmEltern(`${INSELN[id].name} ab Abenteuer ${ab} und alles danach zurücksetzen?`)) return;
+    inselZuruecksetzen(id, ab); render(); };
+  $('zrKiste').onclick=()=>{ const n=kisteQuatschAufraeumen(); $('zrKInfo').textContent=` ✓ ${n} Wörter entfernt`; };
+  app.querySelectorAll('[data-weg]').forEach(b=>b.onclick=()=>{ kaufWegnehmen(b.dataset.weg, b.dataset.wid); const offen=true; render(); const d=app.querySelector('.zurueck-box'); if(d&&offen) d.open=true; });
+}
+/* Rückfrage ohne Browser-Dialog: zweimal tippen */
+let zrBestaetigt=0;
+function confirmEltern(text){
+  const info=document.getElementById('zrInfo');
+  if(Date.now()-zrBestaetigt<6000){ zrBestaetigt=0; return true; }
+  zrBestaetigt=Date.now(); if(info) info.textContent=' '+text+' Nochmals tippen zum Bestätigen.'; return false;
+}
+
 function starteAbenteuer(n){
   // angefangene Abenteuer bleiben gespeichert, auch wenn das Kind zwischendurch ein anderes spielt
   S.laeufe = S.laeufe || {};
-  if(S.lauf && (S.lauf.a!==n || (S.lauf.ins||'tier')!==INSEL.id || S.lauf.uebung)) laufParken();
+  if(abStand(n).probe) return starteProbe(n);   // Runde 4 fertig, Schatzprobe noch offen
+  // Pflicht-Schatzkisten-Runde, bevor ein neues Abenteuer (Runde 1) beginnt
+  if(!laufVon(n) && !abStand(n).runden && pflichtKisteNoetig(n)){ S.nachKiste={ins:INSEL.id, n}; return starteKiste(true); }
+  if(S.lauf && (S.lauf.a!==n || (S.lauf.ins||'tier')!==INSEL.id || S.lauf.uebung || S.lauf.probe || S.lauf.inselProbe)) laufParken();
   if(!S.lauf && S.laeufe[abKey(n)]){ S.lauf=S.laeufe[abKey(n)]; delete S.laeufe[abKey(n)]; }
   if(!S.lauf) neueRunde(n);
   const L=S.lauf;
@@ -3013,7 +3351,7 @@ function neueRunde(n){
   const a=abStand(n), h=heute();
   const r=a.runden+1;
   const wiederholung=a.erfuellt;
-  if(r===1){ a.saetze=[]; a.punkte={richtig:0,gesamt:0}; }
+  if(r===1){ a.saetze=[]; a.punkte={richtig:0,gesamt:0}; a.fehl={}; }
   const aufgaben=baueRunde(S,n,r,h,wiederholung,a.saetze);
   aufgaben.forEach(t=>a.saetze.push(t.sid));
   S.lauf={a:n, ins:INSEL.id, r, aufgaben, i:0, muenzen:0, normal:0, fb:null};
@@ -3049,20 +3387,22 @@ function spiel(){
   let mitte, knoepfe, blase, stimmung='sprich', erkl='';
   const satzForm = formVon(t)==='satz';
   if(!L.fb){
-    blase = L.ansage||'';
+    blase = L.hinweis||L.ansage||'';
+    if(L.hinweis) stimmung='troest';
     const attr = `autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-gramm="false" enterkeyhint="done" name="x${Date.now()}"`;
     mitte = satzForm
       ? `${s.hinweis?`<div class="mitte einzahl">${esc(s.hinweis)} <span>→ viele:</span></div>`:''}<div class="mitte" style="color:var(--tinte);font-size:22px;font-weight:700">${s.hinweis?'Schreib die Mehrzahl.':s.klein?'Schreib die Wörter.':'Schreib den ganzen Satz.'}</div>${stricheHilfe(L) ? `<div class="linien" aria-label="${s.words.length} Wörter">${s.words.map((w,k)=>`<input class="wl" data-k="${k}" ${attr}>`).join('')}${s.ende?`<input class="wl wz" data-k="${s.words.length}" maxlength="1" aria-label="Satzzeichen" ${attr}>`:''}</div>` : `<textarea id="eing" class="ganzsatz" rows="2" ${attr}></textarea>`}`
       : `<div class="satz">${satzHTML(s, t.wi, `<input id="eing" class="luecke" style="width:calc(${Math.max(3,s.words[t.wi].length)+1}ch + 24px)" ${attr}>`)}</div>`;
+    if(t.abschreiben) mitte = `<div class="vorlage">${esc(satzForm ? s.satz : s.words[t.wi])}</div>` + mitte;
     knoepfe = `<button class="knopf" id="hoeren">🔊 ${E.vorlesen==='knopf'?'Vorlesen':'Nochmals hören'}</button><button class="knopf gruen" id="fertig" disabled>Fertig ✓</button>`;
   } else {
     blase = L.fb.text; stimmung = L.fb.ok ? 'jubel' : 'troest';
     mitte = L.fb.html; erkl = L.fb.erkl ? `<div class="erklaer">💡 ${esc(L.fb.erkl)}</div>` : '';
     knoepfe = `<button class="knopf" id="hoeren">🔊 Nochmals hören</button><button class="knopf gold" id="weiter">Weiter ➜</button>`;
   }
-  app.innerHTML = `${kopf(L.kiste?'🧰 Schatzkisten-Runde':L.rueck?'🧩 Kartenstück holen':esc(ABENTEUER[L.a-1]), '#zurueck')}
+  app.innerHTML = `${kopf(L.kiste?'🧰 Schatzkisten-Runde':L.rueck?'🧩 Kartenstück holen':L.inselProbe?'🏝️ Inselprobe':L.probe?'🧰 Schatzprobe':esc(ABENTEUER[L.a-1]), '#zurueck')}
    <div class="spiel">
-     <div class="punkte">${L.kiste?'<span class="mal">×2 🪙</span>':L.rueck?`${INSELN[L.rueck].bild} ${esc(INSELN[L.rueck].name)}`:L.uebung?`Runde ${L.r} üben`:`Runde ${L.r} von 4`} &nbsp; ${punkte}</div>
+     <div class="punkte">${L.kiste?'<span class="mal">×2 🪙</span>':L.probe?esc(ABENTEUER[L.a-1]||''):L.inselProbe?`${INSELN[L.ins].bild} ${esc(INSELN[L.ins].name)}`:L.rueck?`${INSELN[L.rueck].bild} ${esc(INSELN[L.rueck].name)}`:L.uebung?`Runde ${L.r} üben`:`Runde ${L.r} von 4`} &nbsp; ${punkte}</div>
      <div class="blatt spielblatt">
        <div class="aku-zeile">${aku(blase, stimmung)}<div class="bildzone">${satzForm ? (s.bild||'') : (BILD[s.words[t.wi]]||'')}</div></div>
        ${mitte}
@@ -3264,7 +3604,7 @@ function wlMerken(key, wort, sid){
    Höchstens 2 pro Runde, zusätzlich zu den 12 Aufgaben; nicht in der Schatzkisten-Runde; eine Wiederholung wird nicht nochmals wiederholt. */
 const NOCHMALS_MAX = 2, NOCHMALS_ABSTAND = 4;
 function nochmalsEinplanen(L, t, wort, sid){
-  if(!L || L.kiste || t.nach || !WORTKEY[wort] || BEGLEITER.has(wort.toLowerCase())) return;
+  if(!L || L.kiste || L.probe || L.inselProbe || t.nach || !WORTKEY[wort] || BEGLEITER.has(wort.toLowerCase())) return;
   L.nachN = L.nachN||0; if(L.nachN>=NOCHMALS_MAX) return;
   if(L.aufgaben.some(x=>x.nach && x.wort===wort)) return;
   const pos = Math.min(L.i+NOCHMALS_ABSTAND, L.aufgaben.length);
@@ -3278,8 +3618,10 @@ function nochmalsEinplanen(L, t, wort, sid){
   L.aufgaben.splice(pos, 0, neu); L.nachN++;
 }
 function abgeben(eingabe){
-  const L=S.lauf, t=L.aufgaben[L.i], s=SATZ[t.sid], E=S.einst, h=heute(), a=(L.kiste||L.uebung)?null:abStand(L.a, L.ins||'tier');
+  const L=S.lauf, t=L.aufgaben[L.i], s=SATZ[t.sid], E=S.einst, h=heute(), a=(L.kiste||L.uebung||L.probe||L.inselProbe||L.rueck)?null:abStand(L.a, L.ins||'tier');
   const form=formVon(t);
+  if(schutzAbgabe(L, t, s, form, eingabe)) return;
+  L.hinweis='';
   tagMerken();
   S.gesehen[s.id]={t:Date.now(), n:((S.gesehen[s.id]||{}).n||0)+1};
   let text='', html='', ok=false, ergebnis;
@@ -3296,7 +3638,7 @@ function abgeben(eingabe){
       html=`<div class="satz">${satzHTML(s,t.wi,`<span class="richtig-wort">${esc(soll)}</span>`)}</div>`;
     } else {
       if(art==='satzanfang'){ zeichenZaehlen('Satzanfang gross',false); text=fuell(TEXTE.satzanfang,{wort:soll}); }
-      else { kisteFalsch(S,key,soll,art==='grossklein'?'Gross/klein':'Schreibweise',h,s.id); text=fuell(zufall(TEXTE.nichtRichtig),{wort:soll}); }
+      else { kisteFalsch(S,key,soll,art==='grossklein'?'Gross/klein':'Schreibweise',h,s.id); fehlMerken(L,key,soll); text=fuell(zufall(TEXTE.nichtRichtig),{wort:soll}); }
       const ist=eingabe.replace(/\s+/g,' ').trim().replace(/[.,!?;:]+$/,'').trim();
       const e = S.einst.erklaerungen===false ? null : erklaerungMitRang(ist, soll, {satzanfang: t.wi===0, gkWieder:(L.gk||0)>=1});
       if(e){ erkl=e.text; if(e.gk) L.gk=(L.gk||0)+1; }
@@ -3314,7 +3656,7 @@ function abgeben(eingabe){
       if(w.art==='richtig'){ const r=kisteRichtig(S,key,h,s.id); if(r && r.geknackt) geknackt.push(r.wort); if(wi===0) zeichenZaehlen('Satzanfang gross',true); }
       else { alleOk=false;
         if(w.art==='satzanfang'){ zeichenZaehlen('Satzanfang gross',false); }
-        else { nurAnfang=false; if(w.art!=='fehlt') kisteFalsch(S,key,w.soll,w.art==='grossklein'?'Gross/klein':'Schreibweise',h,s.id); }
+        else { nurAnfang=false; if(w.art!=='fehlt'){ kisteFalsch(S,key,w.soll,w.art==='grossklein'?'Gross/klein':'Schreibweise',h,s.id); if(WORTKEY[w.soll] && !BEGLEITER.has(w.soll.toLowerCase())) fehlMerken(L,key,w.soll); } }
       }
     });
     if(v.zuviel.length){ alleOk=false; nurAnfang=false; }
@@ -3355,7 +3697,7 @@ function abgeben(eingabe){
   if(geknackt.length) L.geknackt=(L.geknackt||[]).concat(geknackt);
   if(a){ a.punkte = a.punkte || {richtig:0,gesamt:0}; a.punkte.gesamt++; if(ok) a.punkte.richtig++; }
   if(!t.schatz && !t.wdh && !L.kiste){ L.normal++; if(L.normal===5) text+=' '+TEXTE.halbeRunde; }
-  S.versuche.push({z:new Date().toISOString(), tag:h, sid:s.id, form, schatz:t.schatz, wdh:!!t.wdh, kiste:!!L.kiste, eingabe, erg: form==='satz' ? {w:ergebnis.woerter.map(w=>w.art), ende:ergebnis.endeOk, zuviel:ergebnis.zuviel.length} : ergebnis.art});
+  S.versuche.push({z:new Date().toISOString(), tag:h, sid:s.id, wi:t.wi, form, schatz:t.schatz, wdh:!!t.wdh, kiste:!!L.kiste, eingabe, erg: form==='satz' ? {w:ergebnis.woerter.map(w=>w.art), ende:ergebnis.endeOk, zuviel:ergebnis.zuviel.length} : ergebnis.art});
   if(S.versuche.length>3000) S.versuche=S.versuche.slice(-3000);
   L.fb={text, html, ok, erkl};
   speichern();
@@ -3366,7 +3708,7 @@ function kisteRundenHeute(){ return (S.kisteTag && S.kisteTag.d===heute()) ? S.k
 function kisteAngefangen(){ return !!((S.lauf && S.lauf.kiste) || (S.laeufe && S.laeufe[0])); }
 function kisteSpielbar(){ return kisteAngefangen() || (Object.values(S.kiste).some(k=>k.status==='kiste') && kisteRundenHeute()<KISTE_PRO_TAG); }
 /* Schatzkisten-Runde starten oder fortsetzen */
-function starteKiste(){
+function starteKiste(pflicht){
   S.laeufe = S.laeufe || {};
   if(S.lauf && !S.lauf.kiste) laufParken();
   if(!S.lauf && S.laeufe[0]){ S.lauf=S.laeufe[0]; delete S.laeufe[0]; }
@@ -3381,7 +3723,7 @@ function starteKiste(){
   if(L.aufgaben[L.i] && L.aufgaben[L.i].fertig) L.i++;
   if(L.i>=L.aufgaben.length) return rundeFertig();
   speichern();
-  L.fb=null; L.ansage = L.i===0 ? TEXTE.kisteRunde : '';
+  L.fb=null; L.ansage = L.i===0 ? (pflicht?SCHUTZ_TEXTE.pflichtKiste+' ':'')+TEXTE.kisteRunde : '';
   zeige('spiel'); vorlesenAufgabe(true);
 }
 /* Rückkehr-Abenteuer (22.11.2026): eine kurze Runde auf einer schon geschafften Insel, danach gibt es das Kartenstück */
@@ -3419,18 +3761,22 @@ function starteRueckkehr(id){
   zeige('spiel'); vorlesenAufgabe(true);
 }
 function weiter(){
-  const L=S.lauf; L.fb=null; L.ansage=''; L.i++; speichern();
+  const L=S.lauf; L.fb=null; L.ansage=''; L.hinweis=''; L.i++; speichern();
   if(L.i>=L.aufgaben.length) return rundeFertig();
   render(); vorlesenAufgabe(false);
 }
 /* Nach jeder Runde gibt es Münzen; am Ende des Abenteuers zusätzlich den Abenteuer-Bonus und einen Schatz */
 function rundeFertig(){
-  const L=S.lauf; S.lauf=null;
+  const L=S.lauf;
+  if(probeRundeFertig(L)) return;
+  S.lauf=null;
   const E=S.einst, gek=L.geknackt||[], bonus=gek.length*E.mzGeknackt;
   let mz=muenzenRunde(L.richtig||0, L.gesamt||0);
   if(L.kiste){
     const faktor = (L.gesamt && L.richtig===L.gesamt) ? KISTE_FAKTOR_TOP : KISTE_FAKTOR;
-    mz*=faktor; speichern();
+    mz*=faktor;
+    if(S.nachKiste) S.pflichtOk=S.nachKiste.ins+S.nachKiste.n+'@'+heute();
+    speichern();
     zeige('rundeEnde',{kiste:true, mz, faktor, bonus, geknackt:gek, richtig:L.richtig||0, gesamt:L.gesamt||0});
     plusMuenzen(mz+bonus); speichern();
     sag(fuell(TEXTE.kisteRundeEnde,{muenzen:mz+bonus}));
@@ -3455,26 +3801,38 @@ function rundeFertig(){
   if(wiederholt) mz=Math.ceil(mz*E.wiederholProzent/100);
   a.runden=L.r;
   if(a.runden>=4){
-    const p=a.punkte||{richtig:0,gesamt:0};
-    const total = mz+bonus;   // Münzen gibt es pro Runde; am Ende des Abenteuers geht es in den Piratenladen
-    a.runden=0; a.durchgaenge++; a.erfuellt=true;
-    a.ergebnisse = a.ergebnisse || []; a.ergebnisse.push({tag:heute(), richtig:p.richtig, gesamt:p.gesamt, muenzen:total});
-    speichern();
     const ins=L.ins||'tier';
-    if(inselSchatzFaellig()===ins){   // letztes Abenteuer der Insel: zuerst die Truhe mit dem X öffnen
-      plusMuenzen(total); inselSchatzGeben(ins);
-      zeige('inselSchatz',{id:ins});
-      sag(TEXTE.abenteuerErfuellt, fuell(TEXTE.rundeMuenzenKurz,{muenzen:mz}), ...bonusSagen, inselSchatzText(ins,false));
+    if(!wiederholt && Object.keys(a.fehl||{}).length){   // zuerst die Schatzprobe mit den schwierigen Wörtern
+      a.probe=true; speichern();
+      zeige('probeStart',{n, ins, mz:mz+bonus});
+      plusMuenzen(mz+bonus); speichern();
+      sag(fuell(TEXTE.rundeMuenzen,{muenzen:mz}), ...bonusSagen, SCHUTZ_TEXTE.probeStart);
       return;
     }
-    zeige('laden',{fertig:{n, mz:total, richtig:p.richtig, gesamt:p.gesamt}});
-    plusMuenzen(total); speichern();
-    sag(TEXTE.abenteuerErfuellt, fuell(TEXTE.rundeMuenzenKurz,{muenzen:mz}), ...bonusSagen, 'Jetzt darfst du im Piratenladen einkaufen!');
+    abenteuerAbschluss(n, ins, a, mz, bonus, bonusSagen);
     return;
   }
   speichern(); zeige('rundeEnde',{n, mz, bonus, geknackt:gek});
   plusMuenzen(mz+bonus); speichern();
   sag(fuell(TEXTE.rundeMuenzen,{muenzen:mz}), ...bonusSagen);
+}
+/* Abenteuer geschafft (nach Runde 4 bzw. nach der Schatzprobe) */
+function abenteuerAbschluss(n, ins, a, mz, bonus, bonusSagen, vorText){
+  const p=a.punkte||{richtig:0,gesamt:0};
+  const total = mz+bonus;   // Münzen gibt es pro Runde; am Ende des Abenteuers geht es in den Piratenladen
+  a.runden=0; a.durchgaenge++; a.erfuellt=true; delete a.probe;
+  a.ergebnisse = a.ergebnisse || []; a.ergebnisse.push({tag:heute(), richtig:p.richtig, gesamt:p.gesamt, muenzen:total});
+  speichern();
+  const vor = vorText ? [vorText] : [];
+  if(inselProbeOffen(ins)){   // letztes Abenteuer der Insel: zuerst die Inselprobe, dann die Truhe mit dem X
+    zeige('probeStart',{insel:true, ins, mz:total});
+    plusMuenzen(total); speichern();
+    sag(...vor, TEXTE.abenteuerErfuellt, ...(mz?[fuell(TEXTE.rundeMuenzenKurz,{muenzen:mz})]:[]), ...bonusSagen, SCHUTZ_TEXTE.inselProbeStart);
+    return;
+  }
+  zeige('laden',{fertig:{n, mz:total, richtig:p.richtig, gesamt:p.gesamt}});
+  plusMuenzen(total); speichern();
+  sag(...vor, TEXTE.abenteuerErfuellt, ...(mz?[fuell(TEXTE.rundeMuenzenKurz,{muenzen:mz})]:[]), ...bonusSagen, 'Jetzt darfst du im Piratenladen einkaufen!');
 }
 function rundeEnde(){
   const p=parm, gek=p.geknackt||[];
@@ -3484,7 +3842,8 @@ function rundeEnde(){
      <div class="blatt mitte" style="margin-top:20px">${aku(fuell(TEXTE.kisteRundeEnde,{muenzen:p.mz+p.bonus}),'jubel')}
       <p class="mzzeile">${p.richtig} von ${p.gesamt} richtig</p>
       <p class="mzzeile">+${p.mz} 🪙 <span class="mal">×${p.faktor}</span></p>${bonusHTML}</div>
-     <div class="aktionen"><button class="knopf" data-go="karte">🗺️ Zur Karte</button>${kisteSpielbar()?'<button class="knopf gold" data-go="kisteStart">🧰 Nochmals</button>':''}</div>`;
+     <div class="aktionen"><button class="knopf" data-go="karte">🗺️ Zur Karte</button>${S.nachKiste?'<button class="knopf gruen" id="zumAb">⛵ Weiter zum Abenteuer</button>':kisteSpielbar()?'<button class="knopf gold" data-go="kisteStart">🧰 Nochmals</button>':''}</div>`;
+    const za=document.getElementById('zumAb'); if(za) za.onclick=()=>{ const z=S.nachKiste; delete S.nachKiste; speichern(); setInsel(z.ins); starteAbenteuer(z.n); };
     return;
   }
   if(p.uebung){
@@ -4055,6 +4414,7 @@ function eltern(){
   const anz=S.versuche.length, heuteV=S.versuche.filter(v=>v.tag===h).length;
   const feld=(k,l)=>`<div class="feld"><label>${l}</label><input type="number" data-e="${k}" value="${E[k]}" min="0"></div>`;
   app.innerHTML=`${kopf('Eltern-Ansicht','karte')}<div class="blatt eltern">
+   ${zuruecksetzenHTML()}
    <h2>${esc(S.name)}</h2>
    <p>Übungstage: <b>${tage.length}</b> ${tage.length?`(zuletzt ${tage.slice(0,7).join(', ')})`:''}<br>
    Aufgaben insgesamt: <b>${anz}</b>, heute: <b>${heuteV}</b> · Goldmünzen: <b>${S.muenzen}</b> · Schätze: <b>${S.inventar.filter(x=>!x.burg && !x.besuch).length}</b> · Burg: <b>${S.burg||0} / ${BURG_TEILE.length}</b> · Besuch: <b>${(S.besuch||[]).length} / ${BESUCH.length}</b> · Strand: <b>${strandAnzahl()} / ${strandGesamt()}</b> · Schiffe: <b>${(S.schiffe||[]).length} / ${SCHIFFE.length}</b> · Rang: <b>${esc(rangName(rangNr()))}</b> · Kartenstücke: <b>${stueckeVon(0)} / ${KARTEN[0].length}</b>${INSEL_REIHE.filter(rueckOffen).length?` (Rückkehr offen: ${INSEL_REIHE.filter(rueckOffen).map(x=>esc(INSELN[x].name)).join(', ')})`:''}
@@ -4136,6 +4496,7 @@ function eltern(){
   </div>`;
   const $=id=>document.getElementById(id);
   app.querySelectorAll('[data-e=tempo]').forEach(i=>i.onchange=()=>{ const v=parseInt(i.value,10); if(v>=50&&v<=130){ E.tempo=v; speichern(); sag('Der Hase sitzt auf der Wiese.'); } });
+  bindeZuruecksetzen();
   $('speich').onclick=()=>{ app.querySelectorAll('[data-e]').forEach(i=>{ const v=parseInt(i.value,10); if(!isNaN(v)&&v>=0) E[i.dataset.e]=v; }); E.schwelle=Math.max(1,E.schwelle); E.minTage=Math.max(1,E.minTage); speichern(); $('gesp').textContent=' ✓ gespeichert'; };
   app.querySelectorAll('[data-besuchan]').forEach(c=>c.onchange=()=>{ E.besuch=E.besuch||{}; const id=c.dataset.besuchan; E.besuch[id]=Object.assign({},E.besuch[id],{an:c.checked}); speichern(); });
   app.querySelectorAll('[data-besuchname]').forEach(c=>c.onchange=()=>{ E.besuch=E.besuch||{}; const id=c.dataset.besuchname; E.besuch[id]=Object.assign({},E.besuch[id],{name:c.value.trim()}); speichern(); });
@@ -4424,7 +4785,7 @@ S=laden();
 if(location.hash && /access_token|error_description/.test(location.hash)) try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
 if(S){ setInsel((S.lauf && !S.lauf.kiste && S.lauf.ins) || S.aktInsel || 'tier');
   [S.lauf, ...Object.values(S.laeufe||{})].forEach(L=>{ if(L && L.aufgaben) formenSetzen(S, L.aufgaben); }); }
-window.__wp = {S:()=>S, SV:()=>SV, syncJetzt, SATZ, zeige, speichern, satzZumVorlesen, setEltern:v=>{elternOk=v;}};   /* nur für Tests */
+window.__wp = {S:()=>S, SV:()=>SV, syncJetzt, SATZ, zeige, speichern, satzZumVorlesen, setEltern:v=>{elternOk=v;}, setInsel, starteAbenteuer, abgeben, weiter, istQuatschWort, istQuatschSatz, abStand:(n,i)=>abStand(n,i), formVon};   /* nur für Tests */
 { let sp=false; try{ sp=localStorage.getItem(SPAETER)==='1'; }catch(e){}
   if(!verbunden() && !(S && sp)){ ansicht='verbinden'; VB={schritt:'login',erst:true}; } }
 render();
