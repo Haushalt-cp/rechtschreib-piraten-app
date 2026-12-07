@@ -116,6 +116,19 @@ header.kopf{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .mal-gross{position:absolute;top:10px;right:12px;background:var(--gold);color:var(--tinte);font-size:22px;font-weight:700;border-radius:999px;padding:4px 12px;box-shadow:0 3px 0 #c08a17}
 .heiminsel{background:rgba(255,255,255,.14);border-radius:28px;padding:8px 10px 12px;display:flex;flex-direction:column;align-items:center;color:#fff;outline:4px dashed rgba(255,231,163,.8);outline-offset:-6px}
 .heim-bild{width:100%;max-width:340px;animation:schweb 4.5s ease-in-out infinite}.heim-bild svg{width:100%;height:auto;display:block}
+.heiminsel{position:relative}
+.post-flasche{position:absolute;top:10px;left:14px;width:110px;animation:dumpeln 2.4s ease-in-out infinite;filter:drop-shadow(0 0 10px rgba(255,236,150,.95))}
+.post-flasche svg{width:100%;height:auto;display:block}
+.post-schild{position:absolute;top:22px;left:132px;background:var(--gold);color:var(--tinte);font-size:18px;font-weight:700;border-radius:999px;padding:3px 10px;box-shadow:0 3px 0 #c08a17}
+@keyframes dumpeln{0%,100%{transform:translateY(0) rotate(-14deg)}50%{transform:translateY(-8px) rotate(8deg)}}
+.post-oben{width:170px;margin:6px auto 0;animation:dumpeln 2.4s ease-in-out infinite}.post-oben svg{width:100%;height:auto;display:block}
+.post-rolle{max-width:720px;margin:10px auto 0;background:#fbefcf;border:3px solid #d9b779;border-radius:18px;box-shadow:0 8px 0 #d9b779;padding:26px 30px 22px;color:var(--tinte);transform-origin:top center}
+.post-rolle.neu{animation:aufrollen .9s .5s ease-out both}
+@keyframes aufrollen{from{transform:scaleY(.04);opacity:0}to{transform:none;opacity:1}}
+.post-text{font-size:30px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word}
+.post-von{margin-top:18px;text-align:right;font-size:24px;font-style:italic}
+.post-liste{display:flex;flex-direction:column;gap:10px;max-width:720px;margin:12px auto 0}
+.post-liste button{background:var(--sand);border-radius:18px;padding:14px 18px;box-shadow:0 4px 0 var(--sand2);font-size:20px;text-align:left}
 .heim-name{font-size:28px;font-weight:700;text-shadow:0 2px 0 rgba(0,0,0,.25)}.heiminsel small{font-size:18px;opacity:.9}
 .schiff-zelle .schiff-bild{max-width:200px}
 .bucht{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin:14px 0}
@@ -2740,6 +2753,7 @@ function migrieren(o){
     const w=o.wl[s.fid]||(o.wl[s.fid]={wort:s.loes,n:0,t:0}); w.n+=g.n||1; w.t=Math.max(w.t,g.t||0); w.sid=sid; }); }
   if(o.figur && !o.figur.hemd) o.figur.hemd=o.figur.farbe;
   if(!o.tempo1411){ if(o.einst.tempo===90) o.einst.tempo=100; o.tempo1411=true; }
+  o.post=o.post||[]; o.postGelesen=o.postGelesen||{}; o.postGemeldet=o.postGemeldet||{};
   o.laeufe=o.laeufe||{}; o.burg=o.burg||0; o.begruesst=o.begruesst||{}; o.inselFrei=o.inselFrei||{}; o.inselSchatz=o.inselSchatz||{};
   // Kartenstücke (22.11.2026): Inseln, die schon vorher geschafft waren, bekommen ein Rückkehr-Abenteuer
   o.karte=o.karte||{}; o.rueckkehr=o.rueckkehr||{}; o.rueckGemeldet=o.rueckGemeldet||{}; o.geheim=o.geheim||{};
@@ -2994,7 +3008,7 @@ function render(){
   if(!S && ansicht!=='verbinden' && ansicht!=='setup'){ VB=VB||{schritt:'login',erst:true}; ansicht='verbinden'; }
   if(!S && ansicht==='setup'){ app.innerHTML=setupHTML(); return bindSetup(); }
   if(ansicht!=='figur' && ansicht!=='elternPin' && ansicht!=='eltern' && ansicht!=='verbinden' && !(S.figur&&S.figur.fertig)) ansicht='figur';
-  const f = {ungueltig,probeStart,probeEnde,karte,inselSchatz,stueck,rangFeier,insel,bucht,burg,strand,werft,lager,spiel,rundeEnde,schatzwahl,kiste,kisteStart:starteKiste,laden:piratenladen,umkleide,figur,elternPin,eltern,verbinden}[ansicht] || karte;
+  const f = {ungueltig,probeStart,probeEnde,karte,inselSchatz,stueck,rangFeier,insel,bucht,burg,strand,werft,lager,post,spiel,rundeEnde,schatzwahl,kiste,kisteStart:starteKiste,laden:piratenladen,umkleide,figur,elternPin,eltern,verbinden}[ansicht] || karte;
   f();
   app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>zeige(b.dataset.go));
 }
@@ -3050,11 +3064,13 @@ function karte(){
   const melden=INSEL_REIHE.find(id=>rueckOffen(id) && !(S.rueckGemeldet||{})[id]);
   if(melden){ S.rueckGemeldet=S.rueckGemeldet||{}; S.rueckGemeldet[melden]=heute(); speichern();
     const auf=INSELN[melden].auf; setTimeout(()=>sag(`${anrede(S.figur)} ${S.name}, ich habe etwas Glänzendes gesehen! ${auf[0].toUpperCase()+auf.slice(1)} liegt noch ein Kartenstück!`),300); }
+  else { const pn=postOffen().find(p=>!S.postGemeldet[p.id]);
+    if(pn){ S.postGemeldet[pn.id]=heute(); speichern(); setTimeout(()=>sag('Da treibt eine Flaschenpost! Tippe auf deine Pirateninsel!'),300); } }
   app.innerHTML = `${kopf('🏴‍☠️ Wortschatz-Piraten')}
   <div class="karte-wrap">
     <div class="gruss"><span class="mini-fig">${figurSVG(S.figur)}</span>Ahoi, ${anrede(S.figur)} ${esc(S.name)}!<button class="eltern-oben" data-go="elternPin">Eltern</button></div>
     <div class="meer">
-      <button class="heiminsel" id="bucht"><div class="heim-bild">${heimInselSVG()}</div><span class="heim-name">🏠 Deine Pirateninsel</span><small>Dein Zuhause</small></button>
+      <button class="heiminsel" id="bucht">${postOffen().length?`<span class="post-flasche">${flaschenSVG()}</span><span class="post-schild">Flaschenpost!</span>`:''}<div class="heim-bild">${heimInselSVG()}</div><span class="heim-name">🏠 Deine Pirateninsel</span><small>Dein Zuhause</small></button>
       <button class="kisteninsel ${kisteSpielbar()?'spielbar':''}" id="kisteninsel"><div class="heim-bild">${kistenInselSVG()}</div><span class="heim-name">🧰 Deine Schatzkiste</span><small>${kisteSpielbar()?'Schatzkisten-Runde: doppelte Münzen!':'Deine Wörter-Schätze'}</small>${kisteSpielbar()?'<span class="mal-gross">×2 🪙</span>':''}</button>
       ${inselKnopf('tier')}
       <button class="schiff-zelle" data-go="umkleide"><div class="schiff-bild">${schiffSVG(S.figur)}</div><span>Dein Schiff</span></button>
@@ -3075,7 +3091,7 @@ function karte(){
       if(erstes) sag(fuell(TEXTE.inselBetreten,{name:S.name,anrede:anrede(S.figur),auf:INSEL.auf}));
     });
   });
-  document.getElementById('bucht').onclick=e=>segeln(app.querySelector('.schiff-bild'), e.currentTarget, ()=>zeige('bucht'));
+  document.getElementById('bucht').onclick=e=>segeln(app.querySelector('.schiff-bild'), e.currentTarget, ()=>zeige(postOffen().length?'post':'bucht'));
   document.getElementById('kisteninsel').onclick=e=>segeln(app.querySelector('.schiff-bild'), e.currentTarget, ()=>zeige('kiste'));
 }
 
@@ -3642,7 +3658,8 @@ function bindeZuruecksetzen(){
 /* Einmalige Rücksetzung auf dem Tablet eines bestimmten Kindes (Entscheid Eltern 29.11.2026: Durchklicken ab 24.11.).
    Läuft einmal auf dem verbundenen Tablet dieses Kindes; danach speichert das Tablet den Stand auf dem Server. */
 const FIXES=[{id:'2026-11-29', kind:'c91f3f09-0826-44de-bde1-ddcaf541d8ae', insel:'tier', ab:5, kiste:true, besuchWeg:['papa','grosi','grummli'], burgBis:1},
-  {id:'2026-11-29b', kind:'c91f3f09-0826-44de-bde1-ddcaf541d8ae', kisteNurInsel:'tier'}];   // Schatzkiste: nur Wörter der Wildtatzen-Insel
+  {id:'2026-11-29b', kind:'c91f3f09-0826-44de-bde1-ddcaf541d8ae', kisteNurInsel:'tier'},
+  {id:'2026-12-07', kind:'c91f3f09-0826-44de-bde1-ddcaf541d8ae', kisteNurInsel:'tier'}];   // nochmals: Schatzkiste nur Wildtatzen-Wörter, angefangene Schatzkisten-Runde neu   // Schatzkiste: nur Wörter der Wildtatzen-Insel
 function fixesAnwenden(){
   try{
     if(!S || typeof SV==='undefined' || !SV || !SV.kind_id) return;
@@ -3653,6 +3670,8 @@ function fixesAnwenden(){
         if(!S.fixes[f.id]){
           const ok=new Set(SAETZE.filter(s=>s.ins===f.kisteNurInsel && s.gap>=0).map(s=>s.words[s.gap]));
           Object.entries(S.kiste).forEach(([k,v])=>{ if(v.status==='kiste' && !ok.has(v.wort)) delete S.kiste[k]; });
+          if(S.lauf && S.lauf.kiste) S.lauf=null;            // angefangene Schatzkisten-Runde verwerfen, sie wird neu zusammengestellt
+          if(S.laeufe) Object.keys(S.laeufe).forEach(k=>{ if(S.laeufe[k] && S.laeufe[k].kiste) delete S.laeufe[k]; });
           S.fixes[f.id]=heute(); speichern();
         }
         return;
@@ -4400,6 +4419,7 @@ function bucht(){
      <button class="ort" data-go="lager"><div class="ort-bild lager-bild">${lagerSVG(false)}</div><b>Lagerfeuer</b><small>${lagerHat('Feuerholz')?'Essen und Trinken':'Noch kein Feuerholz'}</small></button>
      <button class="ort" data-go="strand"><div class="ort-bild strand-bild">${strandSVG()}</div><b>Dein Strand</b><small>${strandAnzahl()} von ${strandGesamt()} gebaut</small></button>
      <button class="ort" data-go="werft"><div class="ort-bild werft-bild">${schiffSVG(S.figur)}</div><b>Werft</b><small>${naechstesSchiff()?`Bald: ${esc(naechstesSchiff().name)}`:'Alle Schiffe!'}</small></button>
+     ${(S.post||[]).length?`<button class="ort" data-go="post"><div class="ort-bild">${flaschenSVG()}</div><b>Flaschenpost</b><small>${postOffen().length?'Neue Post!':(S.post.length===1?'1 Nachricht':S.post.length+' Nachrichten')}</small></button>`:''}
      <button class="ort" data-go="burg"><div class="ort-bild burg-bild">${burgSVG(S.burg||0,0,farbWert(FARBEN_SCHIFF,S.figur.farbe))}</div><b>Piratenburg</b><small>${(S.burg||0)>=BURG_TEILE.length?'Fertig gebaut!':`${S.burg||0} von ${BURG_TEILE.length} Teilen`}</small></button>
    </div>
    <div class="aktionen"><button class="knopf" data-go="karte">🗺️ Zurück zur Schatzkarte</button></div>`;
@@ -4506,6 +4526,55 @@ function strand(){
   strandKnoepfe();
   app.querySelectorAll('.strand-gross [data-ding]').forEach(b=>b.onclick=()=>{ const d=STRAND_DINGE.find(x=>x[0]===b.dataset.ding); if(!d) return; zeige('strand',{text:d[3]}); sag(d[3]); });
 }
+/* ---- Flaschenpost (2.12.2026): Nachrichten der Eltern pro Kind, Tabelle «flaschenpost» auf dem Server.
+   Das Kind liest selbst; Akubine liest nicht vor. Gelesen wird nur im Spielstand vermerkt. ---- */
+function postOffen(){ return (S.post||[]).filter(p=>!(S.postGelesen||{})[p.id]); }
+function flaschenSVG(){
+  return `<svg viewBox="0 0 120 90" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Flaschenpost">
+    <g transform="rotate(-18 60 45)"><rect x="18" y="30" width="66" height="34" rx="15" fill="#8fd3c7" fill-opacity=".85" stroke="#3f8f86" stroke-width="3"/>
+    <rect x="82" y="38" width="16" height="18" rx="4" fill="#8fd3c7" fill-opacity=".85" stroke="#3f8f86" stroke-width="3"/>
+    <rect x="96" y="38" width="10" height="18" rx="3" fill="#b07a45" stroke="#7a4a24" stroke-width="2"/>
+    <rect x="28" y="38" width="46" height="18" rx="6" fill="#fbefcf" stroke="#d9b779" stroke-width="2"/>
+    <path d="M36 44 L66 44 M36 50 L60 50" stroke="#c9a35d" stroke-width="2"/><rect x="48" y="36" width="5" height="22" fill="#d64545"/>
+    <path d="M26 36 Q30 32 40 32" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/></g></svg>`;
+}
+function post(){
+  const alle=S.post||[];
+  let p = parm.id ? alle.find(x=>x.id===parm.id) : postOffen()[0];
+  if(!p){   // keine neue Post: alle Nachrichten zum Nochmals-Lesen
+    app.innerHTML=`${kopf('🍾 Flaschenpost','bucht')}
+     <div class="post-oben">${flaschenSVG()}</div>
+     <div class="post-liste">${alle.slice().reverse().map(x=>`<button data-post="${x.id}"><b>${esc(x.von||'Flaschenpost')}</b> · ${x.am?new Date(x.am).toLocaleDateString('de-CH'):''}<br>${esc((x.text||'').slice(0,60))}${(x.text||'').length>60?' …':''}</button>`).join('')}</div>
+     <div class="aktionen"><button class="knopf" data-go="bucht">🏠 Zur Pirateninsel</button></div>`;
+    app.querySelectorAll('[data-post]').forEach(b=>b.onclick=()=>zeige('post',{id:b.dataset.post}));
+    return;
+  }
+  const neu=!S.postGelesen[p.id];
+  if(neu){ S.postGelesen[p.id]=heute(); speichern(); }
+  const weiter=postOffen().length;
+  app.innerHTML=`${kopf('🍾 Flaschenpost','bucht')}
+   <div class="post-oben">${flaschenSVG()}</div>
+   <div class="post-rolle ${neu?'neu':''}"><div class="post-text">${esc(p.text||'')}</div><div class="post-von">${esc(p.von||'')}</div></div>
+   <div class="aktionen">${weiter?`<button class="knopf gruen" data-go="post">🍾 Noch eine Flaschenpost!</button>`:''}
+     <button class="knopf" data-go="bucht">🏠 Zur Pirateninsel</button><button class="knopf" data-go="karte">🗺️ Zur Schatzkarte</button></div>`;
+  if(neu) jubelTon();
+}
+async function postHolen(){
+  if(!verbunden()||SV.getrennt||!S) return;
+  try{
+    const sess=await geraetSess();
+    const rows=await sbFetch(`/rest/v1/flaschenpost?select=id,absender,text,erstellt_am&kind_id=eq.${SV.kind_id}&order=erstellt_am.asc`,{},sess);
+    const da=new Set((S.post||[]).map(x=>x.id));
+    const neu=(rows||[]).filter(r=>!da.has(r.id));
+    if(!neu.length) return;
+    S.post=(S.post||[]).concat(neu.map(r=>({id:r.id, von:r.absender, text:r.text, am:r.erstellt_am})));
+    speichern();
+    if(ansicht==='karte'||ansicht==='bucht') render();
+  }catch(e){}
+}
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') postHolen(); });
+setInterval(()=>{ if(document.visibilityState==='visible') postHolen(); }, 5*60*1000);
+
 /* ---- Werft: neue Schiffe (Turbo-Krabbe, Königsschiff) ---- */
 function naechstesSchiff(){ return SCHIFFE.find(x=>!(S.schiffe||[]).includes(x.id)); }
 function schiffKaufen(id){
@@ -5132,10 +5201,12 @@ try{ if(S){ [S.lauf, ...Object.values(S.laeufe||{})].forEach(L=>{ if(!L || !L.au
   // Aufgaben mit Sätzen von noch nicht erreichten Inseln durch einen passenden Satz einer erreichten Insel ersetzen
   const benutzt=new Set(L.aufgaben.map(x=>x.sid));
   L.aufgaben.forEach(x=>{ const s=SATZ[x.sid]; if(x.fertig || !s || !s.ins || !INSELN[s.ins] || window.__inselOffen(s.ins)) return;
-    const c=satzFuerWort(S, s.words[x.wi], null, benutzt); if(c){ x.sid=c.sid; x.wi=c.wi; benutzt.add(c.sid); } });
+    const c=satzFuerWort(S, s.words[x.wi], null, benutzt); if(c){ x.sid=c.sid; x.wi=c.wi; benutzt.add(c.sid); } else x.weg=true; });
+  if(L.kiste) L.aufgaben.forEach(x=>{ if(!x.fertig && x.key && !(S.kiste[x.key] && S.kiste[x.key].status==='kiste')) x.weg=true; });
+  if(L.aufgaben.some(x=>x.weg)){ const fertig=L.aufgaben.filter(x=>x.fertig).length; L.aufgaben=L.aufgaben.filter(x=>!x.weg); L.i=Math.min(L.i, L.aufgaben.length); if(L.i<fertig) L.i=fertig; }
   formenSetzen(S, L.aufgaben); }); } }catch(e){}
 render();
-startAbgleich();
+startAbgleich().then(postHolen);
 })();
 </script>
 <script>
