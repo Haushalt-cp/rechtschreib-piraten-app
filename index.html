@@ -3658,7 +3658,8 @@ function bindeZuruecksetzen(){
 /* Einmalige Rücksetzung auf dem Tablet eines bestimmten Kindes (Entscheid Eltern 29.11.2026: Durchklicken ab 24.11.).
    Läuft einmal auf dem verbundenen Tablet dieses Kindes; danach speichert das Tablet den Stand auf dem Server. */
 const FIXES=[{id:'2026-11-29', kind:'c91f3f09-0826-44de-bde1-ddcaf541d8ae', insel:'tier', ab:5, kiste:true, besuchWeg:['papa','grosi','grummli'], burgBis:1},
-  {id:'2026-11-29b', kind:'c91f3f09-0826-44de-bde1-ddcaf541d8ae', kisteNurInsel:'tier'}];   // Schatzkiste: nur Wörter der Wildtatzen-Insel
+  {id:'2026-11-29b', kind:'c91f3f09-0826-44de-bde1-ddcaf541d8ae', kisteNurInsel:'tier'},
+  {id:'2026-12-07', kind:'c91f3f09-0826-44de-bde1-ddcaf541d8ae', kisteNurInsel:'tier'}];   // nochmals: Schatzkiste nur Wildtatzen-Wörter, angefangene Schatzkisten-Runde neu   // Schatzkiste: nur Wörter der Wildtatzen-Insel
 function fixesAnwenden(){
   try{
     if(!S || typeof SV==='undefined' || !SV || !SV.kind_id) return;
@@ -3669,6 +3670,8 @@ function fixesAnwenden(){
         if(!S.fixes[f.id]){
           const ok=new Set(SAETZE.filter(s=>s.ins===f.kisteNurInsel && s.gap>=0).map(s=>s.words[s.gap]));
           Object.entries(S.kiste).forEach(([k,v])=>{ if(v.status==='kiste' && !ok.has(v.wort)) delete S.kiste[k]; });
+          if(S.lauf && S.lauf.kiste) S.lauf=null;            // angefangene Schatzkisten-Runde verwerfen, sie wird neu zusammengestellt
+          if(S.laeufe) Object.keys(S.laeufe).forEach(k=>{ if(S.laeufe[k] && S.laeufe[k].kiste) delete S.laeufe[k]; });
           S.fixes[f.id]=heute(); speichern();
         }
         return;
@@ -5198,7 +5201,9 @@ try{ if(S){ [S.lauf, ...Object.values(S.laeufe||{})].forEach(L=>{ if(!L || !L.au
   // Aufgaben mit Sätzen von noch nicht erreichten Inseln durch einen passenden Satz einer erreichten Insel ersetzen
   const benutzt=new Set(L.aufgaben.map(x=>x.sid));
   L.aufgaben.forEach(x=>{ const s=SATZ[x.sid]; if(x.fertig || !s || !s.ins || !INSELN[s.ins] || window.__inselOffen(s.ins)) return;
-    const c=satzFuerWort(S, s.words[x.wi], null, benutzt); if(c){ x.sid=c.sid; x.wi=c.wi; benutzt.add(c.sid); } });
+    const c=satzFuerWort(S, s.words[x.wi], null, benutzt); if(c){ x.sid=c.sid; x.wi=c.wi; benutzt.add(c.sid); } else x.weg=true; });
+  if(L.kiste) L.aufgaben.forEach(x=>{ if(!x.fertig && x.key && !(S.kiste[x.key] && S.kiste[x.key].status==='kiste')) x.weg=true; });
+  if(L.aufgaben.some(x=>x.weg)){ const fertig=L.aufgaben.filter(x=>x.fertig).length; L.aufgaben=L.aufgaben.filter(x=>!x.weg); L.i=Math.min(L.i, L.aufgaben.length); if(L.i<fertig) L.i=fertig; }
   formenSetzen(S, L.aufgaben); }); } }catch(e){}
 render();
 startAbgleich().then(postHolen);
